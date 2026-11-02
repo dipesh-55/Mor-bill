@@ -34,7 +34,9 @@ fun AppTopBar(
     onRestoreDefaultVehicles: () -> Unit,
     userEmail: String?,
     onOpenAuthDialog: () -> Unit,
-    onOpenReports: () -> Unit
+    onOpenReports: () -> Unit,
+    isSyncing: Boolean = false,
+    onManualSync: () -> Unit = {}
 ) {
     var vehicleMenuExpanded by remember { mutableStateOf(false) }
     val activeVehicle = vehicles.find { it.id == activeVehicleId } ?: vehicles.firstOrNull()
@@ -95,8 +97,37 @@ fun AppTopBar(
                 // Auth status / profile button
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    if (userEmail != null) {
+                        Surface(
+                            color = Slate800,
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .clickable { onManualSync() }
+                                .testTag("top_bar_sync_btn")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (isSyncing) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(13.dp),
+                                        color = EmeraldSuccessLight,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = "Sync",
+                                        tint = PureWhite,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Surface(
                         color = if (userEmail != null) EmeraldSuccessDark else Slate800,
                         shape = RoundedCornerShape(20.dp),

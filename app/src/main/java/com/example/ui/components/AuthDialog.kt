@@ -23,7 +23,8 @@ fun AuthDialog(
     onDismiss: () -> Unit,
     onLogin: (String, String) -> Unit,
     onRegister: (String, String) -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onManualSync: () -> Unit = {}
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -33,7 +34,7 @@ fun AuthDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (currentUserEmail != null) "क्लाउड अकाउंट" else "क्लाउड लॉगिन / अकाउंट",
+                text = if (currentUserEmail != null) "क्लाउड अकाउंट & सिंक" else "क्लाउड लॉगिन / अकाउंट",
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
                 color = DarkNavy
@@ -56,7 +57,18 @@ fun AuthDialog(
                         fontSize = 12.sp,
                         color = Slate600
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Button(
+                        onClick = {
+                            onManualSync()
+                            onDismiss()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldSuccessDark),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("sync_now_dialog_btn")
+                    ) {
+                        Text("अभी क्लाउड सिंक करें (Sync Now)", fontWeight = FontWeight.Bold)
+                    }
                     Button(
                         onClick = {
                             onLogout()

@@ -161,17 +161,56 @@ class BillingRepository(
         }
     }
 
+    suspend fun syncAllWithCloud(): Result<Pair<Int, Int>> {
+        return withContext(Dispatchers.IO) {
+            if (!firebaseSyncManager.isUserLoggedIn) {
+                return@withContext Result.failure(Exception("लॉगिन नहीं हैं। कृपया पहले लॉगिन करें।"))
+            }
+            try {
+                // 1. Upload local bills to cloud
+                val allLocal = billDao.getAllBillsList()
+                for (b in allLocal) {
+                    firebaseSyncManager.uploadBill(b.toDomain())
+                }
+
+                // 2. Upload local vehicles to cloud
+                val allLocalVehicles = vehicleDao.getAllVehiclesList()
+                for (v in allLocalVehicles) {
+                    firebaseSyncManager.uploadVehicle(v.toDomain())
+                }
+
+                // 3. Download cloud vehicles and merge
+                val cloudVehiclesRes = firebaseSyncManager.downloadVehicles()
+                if (cloudVehiclesRes.isSuccess) {
+                    val cloudVehicles = cloudVehiclesRes.getOrNull().orEmpty()
+                    if (cloudVehicles.isNotEmpty()) {
+                        vehicleDao.insertAll(cloudVehicles)
+                    }
+                }
+
+                // 4. Download cloud bills and merge into Room
+                val cloudBillsRes = firebaseSyncManager.downloadBills()
+                if (cloudBillsRes.isSuccess) {
+                    val cloudBills = cloudBillsRes.getOrNull().orEmpty()
+                    if (cloudBills.isNotEmpty()) {
+                        billDao.insertAll(cloudBills)
+                    }
+                    Log.i(TAG, "syncAllWithCloud complete. Cloud bills: ${cloudBills.size}, Local: ${allLocal.size}")
+                    Result.success(Pair(cloudBills.size, allLocal.size))
+                } else {
+                    Result.failure(cloudBillsRes.exceptionOrNull() ?: Exception("Cloud bills download failed"))
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "syncAllWithCloud error", e)
+                Result.failure(e)
+            }
+        }
+    }
+
     suspend fun syncPendingBills() {
         withContext(Dispatchers.IO) {
             if (!firebaseSyncManager.isUserLoggedIn) return@withContext
-            val pendings = billDao.getPendingSyncBills()
-            for (p in pendings) {
-                val bill = p.toDomain()
-                val res = firebaseSyncManager.uploadBill(bill)
-                if (res.isSuccess) {
-                    billDao.insertOrUpdate(BillEntity.fromDomain(bill.copy(syncStatus = SyncStatus.SYNCED_SUCCESSFULLY)))
-                }
-            }
+            syncAllWithCloud()
         }
     }
 

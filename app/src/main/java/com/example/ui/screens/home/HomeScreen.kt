@@ -312,6 +312,10 @@ private fun RecentBillCard(
     onShare: () -> Unit,
     onPrint: () -> Unit
 ) {
+    val vehicleNoText = bill.vehicle.vehicleNo
+    val plateNumber = vehicleNoText.split(",").firstOrNull()?.trim() ?: vehicleNoText
+    val vehicleType = vehicleNoText.substringAfter(",", "").trim()
+
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(14.dp),
@@ -320,73 +324,123 @@ private fun RecentBillCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            // Header Row: Vehicle Plate Badge + Month Badge + Grand Total
+            // Header Row: Vehicle Registration + Month Badge (Left) AND Grand Total (Right, guaranteed full width!)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = Slate100,
-                    shape = RoundedCornerShape(6.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Slate300)
+                // Left Section: Badges
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = bill.vehicle.vehicleNo,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 12.5.sp,
-                        color = DarkNavy,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+                    // Registration Plate Badge
+                    Surface(
+                        color = Slate100,
+                        shape = RoundedCornerShape(6.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Slate300)
+                    ) {
+                        Text(
+                            text = plateNumber,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 12.sp,
+                            color = DarkNavy,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                    }
+
+                    // Month & Year Badge
+                    Surface(
+                        color = PrimaryLight,
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = "${bill.billMonth} ${bill.billYear}",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = PrimaryDark,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
+                // Grand Total Highlight Badge (Never squashed or vertically wrapped!)
                 Surface(
-                    color = PrimaryLight,
-                    shape = RoundedCornerShape(6.dp)
+                    color = Color(0xFFDCFCE7),
+                    shape = RoundedCornerShape(8.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF86EFAC)),
+                    modifier = Modifier.wrapContentWidth(Alignment.End)
                 ) {
                     Text(
-                        text = "${bill.billMonth} ${bill.billYear}",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = PrimaryDark,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                Surface(
-                    color = EmeraldSuccessLight,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = "₹${String.format(java.util.Locale.ENGLISH, "%.2f", bill.grandTotal)}",
-                        color = EmeraldSuccessDark,
-                        fontWeight = FontWeight.ExtraBold,
+                        text = "₹${String.format(java.util.Locale.ENGLISH, "%,.2f", bill.grandTotal)}",
+                        color = Color(0xFF15803D),
+                        fontWeight = FontWeight.Black,
                         fontSize = 13.5.sp,
+                        softWrap = false,
+                        maxLines = 1,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(7.dp))
 
-            // Details: Owner name & Running KM
-            Text(
-                text = "${bill.vehicle.ownerName}  •  Ref #${bill.refNo}",
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-                color = Slate700
-            )
-            Spacer(modifier = Modifier.height(2.dp))
+            // Details: Owner name + Vehicle Model + Ref #
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = buildString {
+                        append(bill.vehicle.ownerName)
+                        if (vehicleType.isNotBlank()) {
+                            append(" • ")
+                            append(vehicleType)
+                        }
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    color = Slate700,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+
+                Surface(
+                    color = Slate100,
+                    shape = RoundedCornerShape(4.dp),
+                    border = androidx.compose.foundation.BorderStroke(0.8.dp, Slate200)
+                ) {
+                    Text(
+                        text = "Ref #${bill.refNo}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.5.sp,
+                        color = Slate600,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Details: Running KM
             Text(
                 text = "रन: ${bill.totalRun.toInt()} KM (${bill.openingKm.toInt()} → ${bill.closingKm.toInt()})${if (bill.extraRun > 0) " • +${bill.extraRun.toInt()} KM अतिरिक्त" else ""}",
                 fontSize = 11.sp,
-                color = Slate500
+                color = Slate500,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(9.dp))
             HorizontalDivider(color = Slate200, thickness = 0.8.dp)
             Spacer(modifier = Modifier.height(8.dp))
 

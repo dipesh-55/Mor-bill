@@ -88,6 +88,10 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
     init {
         viewModelScope.launch {
             repository.initializeDefaultsIfNeeded()
+            // Auto cloud sync if already logged in on cold start
+            if (repository.firebaseSyncManager.isUserLoggedIn) {
+                repository.syncAllWithCloud()
+            }
             vehicles.collect { list ->
                 if (list.isNotEmpty()) {
                     val currentId = _activeVehicleId.value
@@ -310,24 +314,24 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun signInFirebase(email: String, pass: String, onResult: (Result<Unit>) -> Unit) {
+    fun signInFirebase(email: String, pass: String, onResult: (Result<Pair<Int, Int>>) -> Unit) {
         viewModelScope.launch {
             val res = repository.firebaseSyncManager.signIn(email, pass)
             if (res.isSuccess) {
-                repository.syncPendingBills()
-                onResult(Result.success(Unit))
+                val syncResult = repository.syncAllWithCloud()
+                onResult(syncResult)
             } else {
                 onResult(Result.failure(res.exceptionOrNull() ?: Exception("Login error")))
             }
         }
     }
 
-    fun registerFirebase(email: String, pass: String, onResult: (Result<Unit>) -> Unit) {
+    fun registerFirebase(email: String, pass: String, onResult: (Result<Pair<Int, Int>>) -> Unit) {
         viewModelScope.launch {
             val res = repository.firebaseSyncManager.register(email, pass)
             if (res.isSuccess) {
-                repository.syncPendingBills()
-                onResult(Result.success(Unit))
+                val syncResult = repository.syncAllWithCloud()
+                onResult(syncResult)
             } else {
                 onResult(Result.failure(res.exceptionOrNull() ?: Exception("Register error")))
             }
@@ -336,6 +340,13 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
 
     fun signOutFirebase() {
         repository.firebaseSyncManager.signOut()
+    }
+
+    fun syncAllWithCloud(onResult: ((Result<Pair<Int, Int>>) -> Unit)? = null) {
+        viewModelScope.launch {
+            val result = repository.syncAllWithCloud()
+            onResult?.invoke(result)
+        }
     }
 
     fun syncPendingBills() {

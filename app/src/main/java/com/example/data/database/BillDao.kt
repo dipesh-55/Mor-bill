@@ -20,6 +20,9 @@ interface BillDao {
     @Query("SELECT * FROM bills WHERE syncStatus = 'SYNC_PENDING' OR syncStatus = 'SAVED_LOCALLY'")
     suspend fun getPendingSyncBills(): List<BillEntity>
 
+    @Query("SELECT * FROM bills")
+    suspend fun getAllBillsList(): List<BillEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdate(bill: BillEntity)
 

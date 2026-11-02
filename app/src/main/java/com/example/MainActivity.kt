@@ -131,7 +131,18 @@ class MainActivity : ComponentActivity() {
                                 },
                                 userEmail = currentUser?.email,
                                 onOpenAuthDialog = { showAuthDialog = true },
-                                onOpenReports = { showReportsScreen = true }
+                                onOpenReports = { showReportsScreen = true },
+                                isSyncing = isSyncing,
+                                onManualSync = {
+                                    viewModel.syncAllWithCloud { res ->
+                                        if (res.isSuccess) {
+                                            val (cloudCount, _) = res.getOrNull() ?: Pair(0, 0)
+                                            Toast.makeText(this@MainActivity, "क्लाउड से $cloudCount बिल सिंक हुए!", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            Toast.makeText(this@MainActivity, "सिंक त्रुटि: ${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                }
                             )
                         },
                         bottomBar = {
@@ -294,8 +305,14 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onOpenAuthDialog = { showAuthDialog = true },
                                         onManualSync = {
-                                            viewModel.syncPendingBills()
-                                            Toast.makeText(this@MainActivity, "क्लाउड सिंक प्रक्रिया आरंभ की गई", Toast.LENGTH_SHORT).show()
+                                            viewModel.syncAllWithCloud { res ->
+                                                if (res.isSuccess) {
+                                                    val (cloudCount, _) = res.getOrNull() ?: Pair(0, 0)
+                                                    Toast.makeText(this@MainActivity, "क्लाउड से $cloudCount बिल सफलतापूर्वक सिंक हुए!", Toast.LENGTH_SHORT).show()
+                                                } else {
+                                                    Toast.makeText(this@MainActivity, "सिंक त्रुटि: ${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                                                }
+                                            }
                                         },
                                         onRestoreVehicles = {
                                             viewModel.restoreDefaultVehicles {
@@ -319,7 +336,8 @@ class MainActivity : ComponentActivity() {
                         onLogin = { email, pass ->
                             viewModel.signInFirebase(email, pass) { result ->
                                 if (result.isSuccess) {
-                                    Toast.makeText(this@MainActivity, "सफलतापूर्वक लॉगिन हो गया!", Toast.LENGTH_SHORT).show()
+                                    val (cloudCount, _) = result.getOrNull() ?: Pair(0, 0)
+                                    Toast.makeText(this@MainActivity, "सफलतापूर्वक लॉगिन हो गया! क्लाउड से $cloudCount बिल सिंक हुए।", Toast.LENGTH_SHORT).show()
                                     showAuthDialog = false
                                 } else {
                                     Toast.makeText(this@MainActivity, "लॉगिन त्रुटि: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
@@ -329,7 +347,8 @@ class MainActivity : ComponentActivity() {
                         onRegister = { email, pass ->
                             viewModel.registerFirebase(email, pass) { result ->
                                 if (result.isSuccess) {
-                                    Toast.makeText(this@MainActivity, "नया खाता तैयार एवं लॉगिन हो गया!", Toast.LENGTH_SHORT).show()
+                                    val (cloudCount, _) = result.getOrNull() ?: Pair(0, 0)
+                                    Toast.makeText(this@MainActivity, "नया खाता तैयार! क्लाउड सिंक सक्रिय ($cloudCount बिल मिले)।", Toast.LENGTH_SHORT).show()
                                     showAuthDialog = false
                                 } else {
                                     Toast.makeText(this@MainActivity, "पंजीकरण त्रुटि: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
@@ -339,6 +358,16 @@ class MainActivity : ComponentActivity() {
                         onLogout = {
                             viewModel.signOutFirebase()
                             Toast.makeText(this@MainActivity, "लॉगआउट हो गया!", Toast.LENGTH_SHORT).show()
+                        },
+                        onManualSync = {
+                            viewModel.syncAllWithCloud { res ->
+                                if (res.isSuccess) {
+                                    val (cloudCount, _) = res.getOrNull() ?: Pair(0, 0)
+                                    Toast.makeText(this@MainActivity, "क्लाउड से $cloudCount बिल सफलतापूर्वक सिंक हुए!", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(this@MainActivity, "सिंक त्रुटि: ${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                                }
+                            }
                         }
                     )
                 }

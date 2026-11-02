@@ -17,6 +17,9 @@ interface VehicleDao {
     @Query("SELECT COUNT(*) FROM vehicles")
     suspend fun getCount(): Int
 
+    @Query("SELECT * FROM vehicles")
+    suspend fun getAllVehiclesList(): List<VehicleEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdate(vehicle: VehicleEntity)
 
