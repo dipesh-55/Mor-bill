@@ -69,7 +69,7 @@ jobs:
           cp debug.keystore app/debug.keystore 2>/dev/null || true
           cp debug.keystore my-upload-key.jks 2>/dev/null || true
 
-          # 4c. Ensure mock google-services.json exists
+          # 4c. Ensure valid google-services.json exists
           if [ ! -f "app/google-services.json" ]; then
             cat << 'EOF' > app/google-services.json
           {
@@ -89,7 +89,7 @@ jobs:
                 "oauth_client": [],
                 "api_key": [
                   {
-                    "current_key": "AIzaSyDummySecretKeyForCiBuildOnly"
+                    "current_key": "AIzaSyCq6YLvP92Q4-tHSfJROgJPq1rxTfcbpqE"
                   }
                 ],
                 "services": {}

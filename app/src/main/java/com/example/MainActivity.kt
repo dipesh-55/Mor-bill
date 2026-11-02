@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.example.data.firebase.FirebaseSyncManager
 import com.example.data.model.Bill
 import com.example.data.model.PrintDocumentType
 import com.example.pdf.AndroidPrintUtils
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FirebaseSyncManager.ensureFirebaseConfigured(applicationContext)
         enableEdgeToEdge()
 
         setContent {
@@ -183,7 +185,10 @@ class MainActivity : ComponentActivity() {
                                 Screen.CreateBill -> {
                                     CreateBillScreen(
                                         bill = currentFormBill,
+                                        vehicles = vehicles,
+                                        bills = bills,
                                         editingBillId = editingBillId,
+                                        onSelectVehicle = { vId -> viewModel.switchActiveVehicle(vId) },
                                         onUpdateBill = { transform -> viewModel.updateFormBill(transform) },
                                         onCloneToNextMonth = {
                                             viewModel.cloneToNextMonth()
@@ -198,6 +203,9 @@ class MainActivity : ComponentActivity() {
                                         onCancelEdit = {
                                             viewModel.cancelEdit()
                                             Toast.makeText(this@MainActivity, "संशोधन रद्द किया गया", Toast.LENGTH_SHORT).show()
+                                        },
+                                        onPreviewPdf = { billToPreview ->
+                                            previewTargetBill = billToPreview
                                         }
                                     )
                                 }

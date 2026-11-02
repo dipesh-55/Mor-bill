@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 class BillingRepository(
     context: Context,
-    val firebaseSyncManager: FirebaseSyncManager = FirebaseSyncManager()
+    val firebaseSyncManager: FirebaseSyncManager = FirebaseSyncManager(context)
 ) {
     private val database = AppDatabase.getInstance(context)
     private val vehicleDao = database.vehicleDao()

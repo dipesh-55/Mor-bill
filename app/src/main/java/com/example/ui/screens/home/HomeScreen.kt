@@ -316,37 +316,55 @@ private fun RecentBillCard(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(14.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, Slate200),
-        shadowElevation = 1.dp,
+        shadowElevation = 0.5.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            // Header Row: Vehicle Plate Badge + Month Badge + Grand Total
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Surface(
+                    color = Slate100,
+                    shape = RoundedCornerShape(6.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Slate300)
+                ) {
                     Text(
                         text = bill.vehicle.vehicleNo,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.5.sp,
-                        color = PrimaryIndigo
-                    )
-                    Text(
-                        text = "${bill.vehicle.ownerName} • ${bill.billMonth} ${bill.billYear}",
-                        fontSize = 11.5.sp,
-                        color = Slate600
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.5.sp,
+                        color = DarkNavy,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Surface(
+                    color = PrimaryLight,
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = "${bill.billMonth} ${bill.billYear}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = PrimaryDark,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
                 Surface(
                     color = EmeraldSuccessLight,
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = "₹${String.format("%.2f", bill.grandTotal)}",
+                        text = "₹${String.format(java.util.Locale.ENGLISH, "%.2f", bill.grandTotal)}",
                         color = EmeraldSuccessDark,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.sp,
+                        fontSize = 13.5.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -354,26 +372,73 @@ private fun RecentBillCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            // Details: Owner name & Running KM
+            Text(
+                text = "${bill.vehicle.ownerName}  •  Ref #${bill.refNo}",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                color = Slate700
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "रन: ${bill.totalRun.toInt()} KM (${bill.openingKm.toInt()} → ${bill.closingKm.toInt()})${if (bill.extraRun > 0) " • +${bill.extraRun.toInt()} KM अतिरिक्त" else ""}",
+                fontSize = 11.sp,
+                color = Slate500
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = Slate200, thickness = 0.8.dp)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Actions Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Ref: ${bill.refNo} | रन: ${bill.totalRun.toInt()} KM (${bill.openingKm.toInt()}-${bill.closingKm.toInt()})",
-                    fontSize = 11.sp,
-                    color = Slate500
-                )
+                FilledTonalButton(
+                    onClick = onPreview,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = PrimaryLight,
+                        contentColor = PrimaryDark
+                    ),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f).height(36.dp)
+                ) {
+                    Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("PDF प्रिव्यू", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IconButton(onClick = onShare, modifier = Modifier.size(30.dp)) {
-                        Icon(Icons.Default.Share, contentDescription = "Share", tint = WhatsAppGreen, modifier = Modifier.size(16.dp))
-                    }
-                    IconButton(onClick = onPrint, modifier = Modifier.size(30.dp)) {
-                        Icon(Icons.Default.Print, contentDescription = "Print", tint = SkyInfo, modifier = Modifier.size(16.dp))
-                    }
-                    IconButton(onClick = onPreview, modifier = Modifier.size(30.dp)) {
-                        Icon(Icons.Default.Visibility, contentDescription = "View", tint = PrimaryIndigo, modifier = Modifier.size(16.dp))
+                OutlinedButton(
+                    onClick = onPrint,
+                    shape = RoundedCornerShape(8.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, SkyInfo),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = SkyInfo),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f).height(36.dp)
+                ) {
+                    Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("प्रिंट", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Surface(
+                    color = Color(0xFFDCFCE7),
+                    shape = RoundedCornerShape(8.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF86EFAC)),
+                    modifier = Modifier
+                        .height(36.dp)
+                        .clickable { onShare() }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = "Share", tint = Color(0xFF16A34A), modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("शेयर", color = Color(0xFF16A34A), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

@@ -336,15 +336,16 @@ private fun HistoryBillCard(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         border = androidx.compose.foundation.BorderStroke(
-            1.dp,
+            if (isSelected) 1.5.dp else 1.dp,
             if (isSelected) PrimaryIndigo else Slate200
         ),
-        shadowElevation = if (isSelected) 3.dp else 1.dp,
+        shadowElevation = if (isSelected) 2.dp else 0.5.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
+            // Header Row: Checkbox + Vehicle Registration Plate + Month Badge + Grand Total
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -356,26 +357,46 @@ private fun HistoryBillCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
+                // Vehicle Plate Badge
+                Surface(
+                    color = Slate100,
+                    shape = RoundedCornerShape(6.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Slate300)
+                ) {
                     Text(
                         text = bill.vehicle.vehicleNo,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.5.sp,
-                        color = PrimaryIndigo
-                    )
-                    Text(
-                        text = "${bill.vehicle.ownerName} • ${bill.billMonth} ${bill.billYear}",
-                        fontSize = 11.5.sp,
-                        color = Slate600
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.5.sp,
+                        color = DarkNavy,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
 
+                Spacer(modifier = Modifier.width(6.dp))
+
+                // Month & Year Pill
+                Surface(
+                    color = PrimaryLight,
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = "${bill.billMonth} ${bill.billYear}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = PrimaryDark,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                // Grand Total Highlight Badge
                 Surface(
                     color = EmeraldSuccessLight,
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = "₹${String.format("%.2f", bill.grandTotal)}",
+                        text = "₹${String.format(java.util.Locale.ENGLISH, "%.2f", bill.grandTotal)}",
                         color = EmeraldSuccessDark,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.5.sp,
@@ -384,44 +405,108 @@ private fun HistoryBillCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
+            // Details: Owner Name, Ref No, Running KM info
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Ref: ${bill.refNo} | रन: ${bill.totalRun.toInt()} KM",
+                        text = bill.vehicle.ownerName,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = Slate700
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Ref #${bill.refNo}  •  रन: ${bill.totalRun.toInt()} KM (${bill.openingKm.toInt()} → ${bill.closingKm.toInt()})${if (bill.extraRun > 0) " • +${bill.extraRun.toInt()} KM अतिरिक्त" else ""}",
                         fontSize = 11.sp,
                         color = Slate500
                     )
-                    if (bill.savedAt.isNotBlank()) {
-                        Text(
-                            text = bill.savedAt,
-                            fontSize = 10.sp,
-                            color = Slate400
-                        )
+                }
+
+                if (bill.savedAt.isNotBlank()) {
+                    Text(
+                        text = bill.savedAt,
+                        fontSize = 10.sp,
+                        color = Slate400
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = Slate200, thickness = 0.8.dp)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Action Buttons Row: Clear, accessible buttons with labels and icons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // PDF / Print Action Button
+                FilledTonalButton(
+                    onClick = onOpenPdfOptions,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = PrimaryLight,
+                        contentColor = PrimaryDark
+                    ),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1.1f).height(36.dp)
+                ) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("PDF / प्रिंट", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                }
+
+                // Edit Button
+                OutlinedButton(
+                    onClick = onEdit,
+                    shape = RoundedCornerShape(8.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, AmberWarning),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFB45309)),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f).height(36.dp)
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("संशोधन", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                }
+
+                // WhatsApp Share Button
+                Surface(
+                    color = Color(0xFFDCFCE7),
+                    shape = RoundedCornerShape(8.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF86EFAC)),
+                    modifier = Modifier
+                        .height(36.dp)
+                        .clickable { onShare() }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = "Share", tint = Color(0xFF16A34A), modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("शेयर", color = Color(0xFF16A34A), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
-                // Action icon buttons matching index.html table actions
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconButton(onClick = onShare, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Share, contentDescription = "WhatsApp", tint = WhatsAppGreen, modifier = Modifier.size(15.dp))
-                    }
-                    IconButton(onClick = onOpenPdfOptions, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.PictureAsPdf, contentDescription = "PDF", tint = PrimaryIndigo, modifier = Modifier.size(15.dp))
-                    }
-                    IconButton(onClick = onPrint, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Print, contentDescription = "Print", tint = SkyInfo, modifier = Modifier.size(15.dp))
-                    }
-                    IconButton(onClick = onEdit, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit", tint = AmberWarning, modifier = Modifier.size(15.dp))
-                    }
-                    IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = RoseDanger, modifier = Modifier.size(15.dp))
+                // Delete Button
+                Surface(
+                    color = Color(0xFFFFE4E6),
+                    shape = RoundedCornerShape(8.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFECDD3)),
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clickable { onDelete() }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = RoseDanger, modifier = Modifier.size(17.dp))
                     }
                 }
             }

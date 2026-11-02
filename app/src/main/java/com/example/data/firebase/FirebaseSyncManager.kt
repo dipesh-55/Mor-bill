@@ -1,8 +1,11 @@
 package com.example.data.firebase
 
+import android.content.Context
 import android.util.Log
 import com.example.data.model.Bill
 import com.example.data.model.SyncStatus
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
@@ -12,23 +15,31 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.tasks.await
 
-class FirebaseSyncManager {
+class FirebaseSyncManager(context: Context? = null) {
 
-    private val auth: FirebaseAuth? = try {
-        FirebaseAuth.getInstance()
-    } catch (e: Exception) {
-        Log.w(TAG, "FirebaseAuth initialization fallback: ${e.message}")
-        null
+    init {
+        context?.let {
+            ensureFirebaseConfigured(it.applicationContext)
+        }
     }
 
-    private val firestore: FirebaseFirestore? = try {
-        FirebaseFirestore.getInstance()
-    } catch (e: Exception) {
-        Log.w(TAG, "FirebaseFirestore initialization fallback: ${e.message}")
-        null
-    }
+    private val auth: FirebaseAuth?
+        get() = try {
+            FirebaseAuth.getInstance()
+        } catch (e: Exception) {
+            Log.w(TAG, "FirebaseAuth initialization fallback: ${e.message}")
+            null
+        }
 
-    private val _currentUserState = MutableStateFlow<FirebaseUser?>(auth?.currentUser)
+    private val firestore: FirebaseFirestore?
+        get() = try {
+            FirebaseFirestore.getInstance()
+        } catch (e: Exception) {
+            Log.w(TAG, "FirebaseFirestore initialization fallback: ${e.message}")
+            null
+        }
+
+    private val _currentUserState = MutableStateFlow<FirebaseUser?>(null)
     val currentUserState: StateFlow<FirebaseUser?> = _currentUserState.asStateFlow()
 
     private val _isSyncing = MutableStateFlow(false)
@@ -36,7 +47,9 @@ class FirebaseSyncManager {
 
     init {
         try {
-            auth?.addAuthStateListener { firebaseAuth ->
+            val currentA = auth
+            _currentUserState.value = currentA?.currentUser
+            currentA?.addAuthStateListener { firebaseAuth ->
                 _currentUserState.value = firebaseAuth.currentUser
             }
         } catch (e: Exception) {
@@ -53,7 +66,7 @@ class FirebaseSyncManager {
     suspend fun signIn(email: String, pass: String): Result<FirebaseUser> {
         val a = auth ?: return Result.failure(Exception("Firebase Auth not initialized."))
         return try {
-            val result = a.signInWithEmailAndPassword(email, pass).await()
+            val result = a.signInWithEmailAndPassword(email.trim(), pass.trim()).await()
             val user = result.user ?: throw Exception("User is null after sign in.")
             _currentUserState.value = user
             Result.success(user)
@@ -65,7 +78,7 @@ class FirebaseSyncManager {
     suspend fun register(email: String, pass: String): Result<FirebaseUser> {
         val a = auth ?: return Result.failure(Exception("Firebase Auth not initialized."))
         return try {
-            val result = a.createUserWithEmailAndPassword(email, pass).await()
+            val result = a.createUserWithEmailAndPassword(email.trim(), pass.trim()).await()
             val user = result.user ?: throw Exception("User is null after registration.")
             _currentUserState.value = user
             Result.success(user)
@@ -165,5 +178,42 @@ class FirebaseSyncManager {
 
     companion object {
         private const val TAG = "FirebaseSyncManager"
+
+        const val FIREBASE_API_KEY = "AIzaSyCq6YLvP92Q4-tHSfJROgJPq1rxTfcbpqE"
+        const val FIREBASE_PROJECT_ID = "smartbillpro-bc979"
+        const val FIREBASE_APP_ID = "1:710923214463:android:9354da3fd664a456b7294a"
+        const val FIREBASE_STORAGE_BUCKET = "smartbillpro-bc979.firebasestorage.app"
+        const val FIREBASE_GCM_SENDER_ID = "710923214463"
+
+        @Synchronized
+        fun ensureFirebaseConfigured(context: Context) {
+            try {
+                val app = try { FirebaseApp.getInstance() } catch (e: Exception) { null }
+                if (app == null) {
+                    val options = FirebaseOptions.Builder()
+                        .setApiKey(FIREBASE_API_KEY)
+                        .setApplicationId(FIREBASE_APP_ID)
+                        .setProjectId(FIREBASE_PROJECT_ID)
+                        .setStorageBucket(FIREBASE_STORAGE_BUCKET)
+                        .setGcmSenderId(FIREBASE_GCM_SENDER_ID)
+                        .build()
+                    FirebaseApp.initializeApp(context.applicationContext, options)
+                    Log.i(TAG, "FirebaseApp initialized with project $FIREBASE_PROJECT_ID")
+                } else if (app.options.apiKey != FIREBASE_API_KEY) {
+                    Log.i(TAG, "Re-initializing FirebaseApp to update API key")
+                    try { app.delete() } catch (_: Exception) {}
+                    val options = FirebaseOptions.Builder()
+                        .setApiKey(FIREBASE_API_KEY)
+                        .setApplicationId(FIREBASE_APP_ID)
+                        .setProjectId(FIREBASE_PROJECT_ID)
+                        .setStorageBucket(FIREBASE_STORAGE_BUCKET)
+                        .setGcmSenderId(FIREBASE_GCM_SENDER_ID)
+                        .build()
+                    FirebaseApp.initializeApp(context.applicationContext, options)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to configure FirebaseApp: ${e.message}")
+            }
+        }
     }
 }
