@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Bill
@@ -38,7 +39,19 @@ fun CreateBillScreen(
         "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
         "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
     )
-    val years = listOf("2024", "2025", "2026", "2027", "2028")
+    val currentCalYear = remember { java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) }
+    // Generate dynamic year list up to 2050 (or current year + 25), with any custom year included
+    val years = remember(currentCalYear, bill.billYear) {
+        val minYear = 2020
+        val maxYear = maxOf(2050, currentCalYear + 25)
+        val list = (minYear..maxYear).map { it.toString() }.toMutableList()
+        val custom = bill.billYear.trim()
+        if (custom.isNotBlank() && !list.contains(custom) && custom.toIntOrNull() != null) {
+            list.add(custom)
+            list.sortBy { it.toIntOrNull() ?: 0 }
+        }
+        list
+    }
     val payModes = listOf("CASH", "BANK TRANSFER", "CHEQUE")
 
     var monthMenuOpen by remember { mutableStateOf(false) }
@@ -252,24 +265,42 @@ fun CreateBillScreen(
                         }
                     }
 
-                    // Year Dropdown
+                    // Year Selector (Both direct number typing for any year AND dropdown menu up to 2050+)
                     Box(modifier = Modifier.weight(1f)) {
                         OutlinedTextField(
                             value = bill.billYear,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("साल") },
-                            trailingIcon = {
-                                IconButton(onClick = { yearMenuOpen = true }) {
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                            onValueChange = { str ->
+                                val digitsOnly = str.filter { it.isDigit() }
+                                if (digitsOnly.length <= 4) {
+                                    onUpdateBill { it.copy(billYear = digitsOnly) }
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().clickable { yearMenuOpen = true }
+                            label = { Text("साल (Year)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            trailingIcon = {
+                                IconButton(onClick = { yearMenuOpen = !yearMenuOpen }) {
+                                    Icon(Icons.Default.ArrowDropDown, contentDescription = "साल चुनें")
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("year_input_field")
                         )
-                        DropdownMenu(expanded = yearMenuOpen, onDismissRequest = { yearMenuOpen = false }) {
+                        DropdownMenu(
+                            expanded = yearMenuOpen,
+                            onDismissRequest = { yearMenuOpen = false },
+                            modifier = Modifier.heightIn(max = 280.dp)
+                        ) {
                             years.forEach { y ->
                                 DropdownMenuItem(
-                                    text = { Text(y) },
+                                    text = {
+                                        Text(
+                                            text = y,
+                                            fontWeight = if (y == bill.billYear) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (y == bill.billYear) MaterialTheme.colorScheme.primary else Color.Unspecified
+                                        )
+                                    },
                                     onClick = {
                                         onUpdateBill { it.copy(billYear = y) }
                                         yearMenuOpen = false
@@ -302,21 +333,92 @@ fun CreateBillScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
+                var showFullPrefixEditor by remember { mutableStateOf(false) }
+
+                val (orderPrefix, orderNumberOnly) = remember(bill.orderNo) {
+                    val ordIdx = bill.orderNo.indexOf("ORD/", ignoreCase = true)
+                    if (ordIdx != -1) {
+                        Pair(bill.orderNo.substring(0, ordIdx + 4), bill.orderNo.substring(ordIdx + 4))
+                    } else {
+                        val lastSlash = bill.orderNo.lastIndexOf('/')
+                        if (lastSlash != -1 && lastSlash < bill.orderNo.length - 1) {
+                            Pair(bill.orderNo.substring(0, lastSlash + 1), bill.orderNo.substring(lastSlash + 1))
+                        } else {
+                            Pair("EE/O&M/SKT/PUR/VEHICLE/HIRE/ORD/", bill.orderNo)
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    OutlinedTextField(
-                        value = bill.orderNo,
-                        onValueChange = { str -> onUpdateBill { it.copy(orderNo = str) } },
-                        label = { Text("आर्डर नंबर (Order No)") },
-                        modifier = Modifier.weight(1.5f)
-                    )
+                    Column(modifier = Modifier.weight(1.5f)) {
+                        OutlinedTextField(
+                            value = orderNumberOnly,
+                            onValueChange = { input ->
+                                val cleanNumber = if (input.contains("ORD/", ignoreCase = true)) {
+                                    input.substringAfterLast("ORD/", "").trim()
+                                } else if (input.contains('/')) {
+                                    input.substringAfterLast('/').trim()
+                                } else {
+                                    input.trim()
+                                }
+                                onUpdateBill { it.copy(orderNo = orderPrefix + cleanNumber) }
+                            },
+                            label = { Text("आर्डर नं. (केवल नंबर लिखें)") },
+                            prefix = {
+                                Text(
+                                    text = "...ORD/",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = PrimaryIndigo,
+                                    fontSize = 12.5.sp
+                                )
+                            },
+                            trailingIcon = {
+                                IconButton(onClick = { showFullPrefixEditor = !showFullPrefixEditor }) {
+                                    Icon(
+                                        imageVector = if (showFullPrefixEditor) Icons.Default.Check else Icons.Default.Edit,
+                                        contentDescription = "Edit Full Prefix",
+                                        tint = Slate600,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("order_number_numeric_input")
+                        )
+
+                        Text(
+                            text = "पूर्ण: ${bill.orderNo}",
+                            fontSize = 10.sp,
+                            color = Slate500,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+                        )
+                    }
+
                     OutlinedTextField(
                         value = bill.orderDate,
                         onValueChange = { str -> onUpdateBill { it.copy(orderDate = str) } },
                         label = { Text("आर्डर तारीख") },
                         modifier = Modifier.weight(1f)
+                    )
+                }
+
+                if (showFullPrefixEditor) {
+                    OutlinedTextField(
+                        value = bill.orderNo,
+                        onValueChange = { str -> onUpdateBill { it.copy(orderNo = str) } },
+                        label = { Text("पूर्ण आर्डर प्रिफिक्स व नंबर (Full String)") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp)
                     )
                 }
 

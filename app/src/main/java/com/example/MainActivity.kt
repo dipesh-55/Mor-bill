@@ -38,6 +38,9 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+
 class MainActivity : ComponentActivity() {
 
     private val viewModel: BillingViewModel by viewModels()
@@ -59,12 +62,26 @@ class MainActivity : ComponentActivity() {
                 val selectedBillIds by viewModel.selectedBillIds.collectAsStateWithLifecycle()
                 val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
                 val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
+                val billingRates by viewModel.billingRates.collectAsStateWithLifecycle()
 
-                var currentTab by remember { mutableStateOf<Screen>(Screen.Home) }
-                var showReportsScreen by remember { mutableStateOf(false) }
+                val initialRoute = remember { viewModel.getLastRoute() }
+                val initialShowReports = remember { viewModel.getShowReports() }
+
+                var currentTab by rememberSaveable(
+                    stateSaver = Saver(
+                        save = { it.route },
+                        restore = { Screen.fromRoute(it) }
+                    )
+                ) { mutableStateOf(Screen.fromRoute(initialRoute)) }
+
+                var showReportsScreen by rememberSaveable { mutableStateOf(initialShowReports) }
                 var previewTargetBill by remember { mutableStateOf<Bill?>(null) }
                 var showAuthDialog by remember { mutableStateOf(false) }
                 var targetPdfOptionsBill by remember { mutableStateOf<Bill?>(null) }
+
+                LaunchedEffect(currentTab, showReportsScreen) {
+                    viewModel.saveNavigationState(currentTab.route, showReportsScreen)
+                }
 
                 // Back handling
                 BackHandler(enabled = previewTargetBill != null || showReportsScreen || currentTab != Screen.Home) {
@@ -72,8 +89,10 @@ class MainActivity : ComponentActivity() {
                         previewTargetBill = null
                     } else if (showReportsScreen) {
                         showReportsScreen = false
+                        viewModel.saveNavigationState(currentTab.route, false)
                     } else if (currentTab != Screen.Home) {
                         currentTab = Screen.Home
+                        viewModel.saveNavigationState(Screen.Home.route, false)
                     }
                 }
 
@@ -248,6 +267,23 @@ class MainActivity : ComponentActivity() {
                                     SettingsScreen(
                                         currentUserEmail = currentUser?.email,
                                         isSyncing = isSyncing,
+                                        vehicles = vehicles,
+                                        billingRates = billingRates,
+                                        onUpdateVehicleRates = { vId, mRate, extraRate, gst, drivers ->
+                                            viewModel.updateVehicleRates(vId, mRate, extraRate, gst, drivers) {
+                                                Toast.makeText(this@MainActivity, "गाड़ी की दरें (मासिक चार्ज ₹$mRate) सहेजी गईं!", Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                        onSaveBillingRates = { rates ->
+                                            viewModel.saveBillingRates(rates) {
+                                                Toast.makeText(this@MainActivity, "बिलिंग दरें (Wages / EPF / ESIC / GST) सहेजी गईं!", Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                        onResetBillingRates = {
+                                            viewModel.resetBillingRates {
+                                                Toast.makeText(this@MainActivity, "बिलिंग दरें डिफ़ॉल्ट पर रीसेट कर दी गईं!", Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
                                         onOpenAuthDialog = { showAuthDialog = true },
                                         onManualSync = {
                                             viewModel.syncPendingBills()

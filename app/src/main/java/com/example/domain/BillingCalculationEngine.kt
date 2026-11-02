@@ -41,17 +41,18 @@ object BillingCalculationEngine {
         monthlyCharges: Double,
         extraRate: Double,
         driverCount: Int,
-        gstEnabled: Boolean
+        gstEnabled: Boolean,
+        rates: com.example.data.model.BillingRates = com.example.data.model.BillingRates.DEFAULT
     ): CalculationResult {
         val totalRun = maxOf(0.0, closingKm - openingKm)
         val extraRun = maxOf(0.0, totalRun - 1250.0)
         val extraAmount = extraRun * extraRate
         val totalA = monthlyCharges + extraAmount
 
-        val epfAmount = DAILY_WAGES * EPF_RATE
-        val esicAmount = ESIC_AMOUNT
-        val bonusAmount = DAILY_WAGES * BONUS_RATE
-        val totalB = DAILY_WAGES + epfAmount + esicAmount + bonusAmount
+        val epfAmount = rates.dailyWages * rates.epfMultiplier
+        val esicAmount = rates.esicAmount
+        val bonusAmount = rates.dailyWages * rates.bonusMultiplier
+        val totalB = rates.dailyWages + epfAmount + esicAmount + bonusAmount
 
         // Driver count formula: Primary driver is included in monthly charge,
         // so additional drivers = max(0, driverCount - 1)
@@ -63,8 +64,8 @@ object BillingCalculationEngine {
         val sgst: Double
         val grandTotal: Double
         if (gstEnabled) {
-            cgst = totalAC * GST_RATE
-            sgst = totalAC * GST_RATE
+            cgst = totalAC * rates.cgstMultiplier
+            sgst = totalAC * rates.sgstMultiplier
             grandTotal = totalAC + cgst + sgst
         } else {
             cgst = 0.0
@@ -73,7 +74,7 @@ object BillingCalculationEngine {
         }
 
         val inWords = numberToWordsIndian(grandTotal)
-        val driverSalaryGross = DAILY_WAGES + bonusAmount
+        val driverSalaryGross = rates.dailyWages + bonusAmount
         val driverSalaryDeductions = epfAmount + esicAmount
         val driverSalaryNet = driverSalaryGross - driverSalaryDeductions
         val driverSalaryInWords = numberToWordsIndian(driverSalaryNet)
@@ -83,7 +84,7 @@ object BillingCalculationEngine {
             extraRun = extraRun,
             extraAmount = extraAmount,
             totalA = totalA,
-            dailyWages = DAILY_WAGES,
+            dailyWages = rates.dailyWages,
             epfAmount = epfAmount,
             esicAmount = esicAmount,
             bonusAmount = bonusAmount,
@@ -155,14 +156,19 @@ object BillingCalculationEngine {
     /**
      * Helper to re-evaluate calculations on a Bill instance
      */
-    fun updateCalculations(bill: Bill, vehicle: Vehicle): Bill {
+    fun updateCalculations(
+        bill: Bill,
+        vehicle: Vehicle,
+        rates: com.example.data.model.BillingRates = com.example.data.model.BillingRates.DEFAULT
+    ): Bill {
         val res = calculate(
             openingKm = bill.openingKm,
             closingKm = bill.closingKm,
             monthlyCharges = vehicle.monthlyCharges,
             extraRate = vehicle.extraRate,
             driverCount = vehicle.driverCount,
-            gstEnabled = vehicle.gstEnabled
+            gstEnabled = vehicle.gstEnabled,
+            rates = rates
         )
         return bill.copy(
             vehicle = vehicle,

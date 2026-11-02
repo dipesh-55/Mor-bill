@@ -17,6 +17,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+import com.example.data.model.BillingRates
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
 class BillingRepository(
     context: Context,
     val firebaseSyncManager: FirebaseSyncManager = FirebaseSyncManager()
@@ -25,6 +30,58 @@ class BillingRepository(
     private val vehicleDao = database.vehicleDao()
     private val billDao = database.billDao()
     private val repositoryScope = CoroutineScope(Dispatchers.IO)
+
+    private val prefs = context.getSharedPreferences("smart_bill_rates_prefs", Context.MODE_PRIVATE)
+    private val _billingRatesFlow = MutableStateFlow(loadBillingRates())
+    val billingRatesFlow: StateFlow<BillingRates> = _billingRatesFlow.asStateFlow()
+
+    private fun loadBillingRates(): BillingRates {
+        return BillingRates(
+            dailyWages = prefs.getFloat("daily_wages", 11810.00f).toDouble(),
+            epfRatePercent = prefs.getFloat("epf_rate_percent", 13.00f).toDouble(),
+            esicAmount = prefs.getFloat("esic_amount", 383.83f).toDouble(),
+            bonusRatePercent = prefs.getFloat("bonus_rate_percent", 8.33f).toDouble(),
+            cgstRatePercent = prefs.getFloat("cgst_rate_percent", 9.00f).toDouble(),
+            sgstRatePercent = prefs.getFloat("sgst_rate_percent", 9.00f).toDouble()
+        )
+    }
+
+    suspend fun saveBillingRates(rates: BillingRates) {
+        withContext(Dispatchers.IO) {
+            prefs.edit()
+                .putFloat("daily_wages", rates.dailyWages.toFloat())
+                .putFloat("epf_rate_percent", rates.epfRatePercent.toFloat())
+                .putFloat("esic_amount", rates.esicAmount.toFloat())
+                .putFloat("bonus_rate_percent", rates.bonusRatePercent.toFloat())
+                .putFloat("cgst_rate_percent", rates.cgstRatePercent.toFloat())
+                .putFloat("sgst_rate_percent", rates.sgstRatePercent.toFloat())
+                .apply()
+            _billingRatesFlow.value = rates
+        }
+    }
+
+    suspend fun resetBillingRatesToDefault() {
+        saveBillingRates(BillingRates.DEFAULT)
+    }
+
+    suspend fun updateVehicleRates(
+        vehicleId: String,
+        monthlyCharges: Double,
+        extraRate: Double,
+        gstEnabled: Boolean,
+        driverCount: Int
+    ) {
+        withContext(Dispatchers.IO) {
+            val entity = vehicleDao.getVehicleById(vehicleId) ?: return@withContext
+            val updated = entity.copy(
+                monthlyCharges = monthlyCharges,
+                extraRate = extraRate,
+                gstEnabled = gstEnabled,
+                driverCount = driverCount
+            )
+            vehicleDao.insertOrUpdate(updated)
+        }
+    }
 
     val vehiclesFlow: Flow<List<Vehicle>> = vehicleDao.getAllVehicles().map { entities ->
         entities.map { it.toDomain() }

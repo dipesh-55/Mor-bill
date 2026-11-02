@@ -28,4 +28,15 @@ class ExampleUnitTest {
     assertEquals("vehicles", Screen.Vehicles.route)
     assertEquals("settings", Screen.Settings.route)
   }
+
+  @Test
+  fun testScreenFromRoute() {
+    assertEquals(Screen.CreateBill, Screen.fromRoute("create_bill"))
+    assertEquals(Screen.History, Screen.fromRoute("history"))
+    assertEquals(Screen.Vehicles, Screen.fromRoute("vehicles"))
+    assertEquals(Screen.Settings, Screen.fromRoute("settings"))
+    assertEquals(Screen.Home, Screen.fromRoute("home"))
+    assertEquals(Screen.Home, Screen.fromRoute("unknown_route"))
+    assertEquals(Screen.Home, Screen.fromRoute(null))
+  }
 }

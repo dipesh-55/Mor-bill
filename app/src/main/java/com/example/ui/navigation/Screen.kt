@@ -57,5 +57,15 @@ sealed class Screen(
     companion object {
         val bottomNavItems: List<Screen>
             get() = listOf(Home, CreateBill, History, Vehicles, Settings)
+
+        fun fromRoute(route: String?): Screen {
+            return when (route) {
+                CreateBill.route -> CreateBill
+                History.route -> History
+                Vehicles.route -> Vehicles
+                Settings.route -> Settings
+                else -> Home
+            }
+        }
     }
 }
