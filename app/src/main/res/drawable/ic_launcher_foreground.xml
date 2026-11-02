@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Centered within 66dp safe zone (21 to 87) -->
+    <!-- Invoice Card Base -->
+    <path
+        android:fillColor="#4F46E5"
+        android:pathData="M32,24 L76,24 A6,6 0 0,1 82,30 L82,78 A6,6 0 0,1 76,84 L32,84 A6,6 0 0,1 26,78 L26,30 A6,6 0 0,1 32,24 Z" />
+    <!-- Invoice Fold / Top Accent -->
+    <path
+        android:fillColor="#818CF8"
+        android:pathData="M32,24 L64,24 L82,42 L82,46 L26,46 L26,30 A6,6 0 0,1 32,24 Z" />
+    <!-- Bill Lines -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M34,35 L56,35 M34,54 L50,54 M34,62 L48,62" />
+    <!-- Truck Silhouette (Pickup / Utility vehicle) in Gold / Amber Accent -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M52,52 L66,52 L73,59 L73,69 L71,69 A3.5,3.5 0 0,1 64,69 L57,69 A3.5,3.5 0 0,1 50,69 L50,54 A2,2 0 0,1 52,52 Z" />
+    <!-- Truck Window -->
+    <path
+        android:fillColor="#1E1B4B"
+        android:pathData="M65,54 L58,54 L58,59 L70,59 Z" />
+    <!-- Truck Wheels -->
+    <path
+        android:fillColor="#111827"
+        android:pathData="M53.5,69 A2.5,2.5 0 1,0 53.5,74 A2.5,2.5 0 1,0 53.5,69 Z M67.5,69 A2.5,2.5 0 1,0 67.5,74 A2.5,2.5 0 1,0 67.5,69 Z" />
+    <!-- Badge / Success Check in circle -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M40,71 A6,6 0 1,0 40,83 A6,6 0 1,0 40,71 Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M37,77 L39.5,79.5 L43.5,75" />
+</vector>

@@ -1,0 +1,2153 @@
+
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART BILL PRO - Developed by D-pesh Rathore</title>
+    
+    <!-- Google Fonts & FontAwesome 6 -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- External PDF Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- Firebase Compat SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #f1f5f9; --surface: #ffffff; --primary: #4f46e5; --primary-dark: #3730a3;
+            --primary-light: #e0e7ff; --dark-navy: #0f172a; --dark-card: #1e293b; --text-main: #0f172a;
+            --text-muted: #64748b; --border: #cbd5e1; --success: #10b981; --whatsapp: #25d366;
+            --warning: #f59e0b; --danger: #ef4444; --radius-md: 12px; --radius-lg: 16px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.05); --shadow-md: 0 6px 16px -2px rgba(15, 23, 42, 0.08);
+            --shadow-glow: 0 8px 20px -2px rgba(79, 70, 229, 0.35);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-main); color: var(--text-main); font-size: 14px; padding-bottom: 40px; }
+
+        /* HEADER */
+        .app-header { background: var(--dark-navy); color: white; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 0; z-index: 1000; box-shadow: var(--shadow-md); }
+        .app-brand { display: flex; align-items: center; gap: 10px; }
+        .app-brand-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary), #8b5cf6); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: var(--shadow-glow); }
+        .app-title { font-size: 18px; font-weight: 800; }
+        .app-subtitle { font-size: 11px; color: #94a3b8; }
+
+        .sync-badge { font-size: 11px; padding: 4px 10px; border-radius: 20px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+        .sync-online { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .sync-offline { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+
+        .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .vehicle-badge-select { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.08); padding: 5px 12px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.15); }
+        .vehicle-badge-select select { background: var(--dark-card); color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 5px 12px; font-weight: 700; font-size: 13px; outline: none; cursor: pointer; }
+
+        /* NAVBAR TABS */
+        .nav-wrapper { background: var(--surface); border-bottom: 1px solid var(--border); }
+        .nav-tabs { max-width: 1280px; margin: 0 auto; display: flex; gap: 8px; padding: 8px 20px; overflow-x: auto; }
+        .tab-btn { padding: 10px 18px; border-radius: var(--radius-md); border: none; background: transparent; font-weight: 700; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 13px; transition: 0.2s; white-space: nowrap; }
+        .tab-btn:hover { color: var(--primary); background: var(--primary-light); }
+        .tab-btn.active { background: var(--primary); color: white; box-shadow: var(--shadow-glow); }
+
+        /* CONTAINER */
+        .container { max-width: 1280px; margin: 20px auto 0 auto; padding: 0 20px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* METRIC CARDS */
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .metric-card { background: var(--surface); border-radius: var(--radius-lg); padding: 16px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .metric-label { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-bottom: 2px; }
+        .metric-val { font-size: 18px; font-weight: 800; }
+        .metric-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+        .icon-purple { background: #f3e8ff; color: #9333ea; }
+        .icon-blue { background: #e0f2fe; color: #0284c7; }
+        .icon-green { background: #dcfce7; color: #16a34a; }
+        .icon-amber { background: #fef3c7; color: #d97706; }
+
+        /* CARDS & FORMS */
+        .card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 20px; margin-bottom: 18px; box-shadow: var(--shadow-sm); }
+        .card-header { font-size: 14px; font-weight: 800; color: var(--dark-navy); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+        
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: block; font-weight: 700; font-size: 11.5px; margin-bottom: 4px; color: #334155; }
+        .form-control { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; font-weight: 500; color: var(--text-main); background: #f8fafc; outline: none; }
+        .form-control:focus { background: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); }
+
+        /* BUTTONS */
+        .btn-group { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+        .btn { padding: 9px 18px; border: none; border-radius: var(--radius-md); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; transition: 0.2s; white-space: nowrap; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; box-shadow: var(--shadow-glow); }
+        .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-whatsapp { background: linear-gradient(135deg, #25d366, #128c7e); color: white; }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+        .btn-warning { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+        .btn-info { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+
+        .btn-icon-sm { padding: 5px 9px; font-size: 11px; border-radius: 6px; }
+
+        /* HISTORY & TABLES */
+        .history-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+        .history-filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+        .filter-pill { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: #fff; color: var(--text-muted); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .filter-pill.active { background: var(--dark-navy); color: white; border-color: var(--dark-navy); }
+
+        .bulk-toolbar { background: #e0e7ff; border: 1px solid #c7d2fe; padding: 10px 16px; border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+
+        .table-responsive { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
+        .history-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: white; }
+        .history-table th { background: #f8fafc; padding: 10px 12px; font-weight: 800; color: #475569; text-transform: uppercase; font-size: 11px; text-align: left; border-bottom: 1px solid var(--border); }
+        .history-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: #334155; }
+
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 10.5px; font-weight: 700; }
+        .badge-purple { background: #f3e8ff; color: #7e22ce; }
+
+        /* PREVIEW WORKBENCH */
+        .preview-workbench { background: var(--dark-navy); padding: 25px 12px; border-radius: var(--radius-lg); margin-top: 12px; min-height: 750px; display: flex; flex-direction: column; align-items: center; }
+        .a4-wrapper { background: #fff; border-radius: 4px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); width: 100%; max-width: 800px; overflow-x: auto; }
+        .a4-content { width: 210mm; min-height: 297mm; padding: 15mm; margin: 0 auto; background: white; font-family: 'Arial', sans-serif; font-size: 11pt; line-height: 1.5; box-sizing: border-box; position: relative; }
+
+        .sub-tab-nav { display: flex; justify-content: center; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+        .sub-tab-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+        .sub-tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.7); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 9999; }
+        .modal-card { background: white; border-radius: var(--radius-lg); padding: 24px; max-width: 420px; width: 90%; box-shadow: var(--shadow-lg); text-align: center; }
+
+        .loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; color: white; z-index: 10000; flex-direction: column; }
+        .spinner { border: 4px solid rgba(255,255,255,0.1); border-top: 4px solid var(--primary); border-radius: 50%; width: 46px; height: 46px; animation: spin 0.8s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        #printableContainer { display: none; }
+        @media print {
+            body * { visibility: hidden; }
+            #printableContainer, #printableContainer * { visibility: visible; }
+            #printableContainer { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
+            .print-page { page-break-after: always; width: 210mm; padding: 15mm; margin: 0 auto; box-sizing: border-box; background: white; font-family: 'Arial', sans-serif; font-size: 11pt; }
+            .print-page:last-child { page-break-after: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- APP HEADER -->
+    <div class="app-header">
+        <div class="app-brand">
+            <div class="app-brand-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+            <div>
+                <div class="app-title">SMART BILL PRO</div>
+                <div class="app-subtitle" style="color: #6366f1; font-weight: 700; letter-spacing: 0.3px;">
+                    <i class="fas fa-code"></i> Developed by D-pesh Rathore
+                </div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <!-- SYNC STATUS BADGE -->
+            <span id="syncStatusBadge" class="sync-badge sync-offline">
+                <i class="fas fa-hard-drive"></i> Offline Mode
+            </span>
+
+            <!-- USER AUTHENTICATION STATUS -->
+            <div id="authStatusArea" style="display:flex; align-items:center; gap:8px;">
+                <span id="userEmailTag" style="font-size:11.5px; font-weight:700; color:#cbd5e1; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">गेस्ट मोड</span>
+                <button id="loginModalBtn" class="btn btn-primary" style="padding:4px 10px; font-size:11px;" onclick="openLoginModal()"><i class="fas fa-right-to-bracket"></i> Login</button>
+                <button id="logoutBtn" class="btn btn-danger" style="padding:4px 10px; font-size:11px; display:none;" onclick="logoutUser()"><i class="fas fa-power-off"></i> Logout</button>
+            </div>
+
+            <!-- VEHICLE SELECTOR -->
+            <div class="vehicle-badge-select">
+                <label for="activeVehicleSelect"><i class="fas fa-truck-front"></i> गाड़ी:</label>
+                <select id="activeVehicleSelect" onchange="switchVehicle()"></select>
+            </div>
+            <button class="btn btn-warning" style="padding: 5px 10px; font-size: 11px;" onclick="forceLoadFourVehicles()"><i class="fas fa-rotate"></i> 4 गाड़ियाँ रिस्टोर</button>
+        </div>
+    </div>
+
+    <!-- NAVBAR TABS -->
+    <div class="nav-wrapper">
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="showTab('form-tab', this)"><i class="fas fa-pen-to-square"></i> बिल फ़ॉर्म भरें</button>
+            <button class="tab-btn" onclick="showTab('preview-tab', this)"><i class="fas fa-file-invoice"></i> प्रीव्यू व PDF</button>
+            <button class="tab-btn" onclick="showTab('history-tab', this)"><i class="fas fa-folder-closed"></i> सहेजे गए बिल (<span id="savedBillsCount">0</span>)</button>
+            <button class="tab-btn" onclick="showTab('vehicle-tab', this)"><i class="fas fa-sliders"></i> गाड़ी प्रबंधित करें</button>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- ================= 1. FORM TAB (REORDERED EXACTLY AS REQUESTED) ================= -->
+        <div id="form-tab" class="tab-content active">
+            
+            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; background: #e0e7ff; padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid #c7d2fe; flex-wrap: wrap; gap: 8px;">
+                <span style="font-weight: 700; color: #3730a3; font-size: 12.5px;"><i class="fas fa-bolt"></i> स्मार्ट एक्शन: अगले महीने का नया बिल (तारीख + KM ऑटो-अपडेट)</span>
+                <button class="btn btn-primary" style="padding: 5px 12px; font-size: 11.5px;" onclick="cloneToNextMonth()"><i class="fas fa-forward-step"></i> अगले महीने का बिल बनाएं (Quick Clone)</button>
+            </div>
+
+            <!-- SUMMARY METRICS BAR -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div><div class="metric-label">कुल रन (Total KM)</div><div class="metric-val" id="calcTotalRun">0 KM</div></div>
+                    <div class="metric-icon icon-purple"><i class="fas fa-route"></i></div>
+                </div>
+                <div class="metric-card">
+                    <div><div class="metric-label">एक्स्ट्रा रन (Extra KM)</div><div class="metric-val" id="calcExtraRun">0 KM</div></div>
+                    <div class="metric-icon icon-blue"><i class="fas fa-gauge-high"></i></div>
+                </div>
+                <div class="metric-card">
+                    <div><div class="metric-label">एक्स्ट्रा चार्ज</div><div class="metric-val">₹<span id="calcExtraAmount">0.00</span></div></div>
+                    <div class="metric-icon icon-amber"><i class="fas fa-coins"></i></div>
+                </div>
+                <div class="metric-card" style="border-color: var(--success);">
+                    <div><div class="metric-label">ग्रैंड टोटल (Grand Total)</div><div class="metric-val" style="color: var(--success);">₹<span id="calcGrandTotal">0.00</span></div></div>
+                    <div class="metric-icon icon-green"><i class="fas fa-sack-dollar"></i></div>
+                </div>
+            </div>
+
+            <div id="editingAlert" class="card" style="display:none; border-color: var(--warning); background: #fffbeb;">
+                <p style="color: #b45309; font-weight: 700; font-size: 12px;">
+                    <i class="fas fa-triangle-exclamation"></i> <b>संशोधन मोड (Edit Mode Active):</b> आप सहेजे गए बिल में बदलाव कर रहे हैं।
+                    <button class="btn btn-danger" style="padding: 3px 8px; font-size: 11px; float: right;" onclick="cancelEdit()">रद्द करें</button>
+                </p>
+            </div>
+
+            <div class="card" style="padding: 10px 16px; background: #f0fdf4; border-color: #bbf7d0;">
+                <span style="font-weight: 700; color: #166534; font-size: 12px;"><i class="fas fa-spell-check"></i> शब्दों में राशि (In Words): </span>
+                <span id="calcInWords" style="font-weight: 800; color: #15803d; text-transform: uppercase; font-size: 12px;">Zero Rupees Only</span>
+            </div>
+
+            <!-- SECTION 1: बिल व अवधि विवरण -->
+            <div class="card">
+                <div class="card-header">
+                    <span><i class="fas fa-calendar-days"></i> 1. बिल व अवधि विवरण <small style="font-size:11px; font-weight:normal; color:#64748b;">(Enter दबाकर अगली लाइन पर जाएँ)</small></span>
+                    <span class="badge badge-purple" id="currentVehicleNameTag">गाड़ी चुनें</span>
+                </div>
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label>महीना (Bill Month)</label>
+                        <select id="billMonth" class="form-control" onchange="onFormInputChanged()">
+                            <option value="JANUARY">जनवरी (JANUARY)</option>
+                            <option value="FEBRUARY">फरवरी (FEBRUARY)</option>
+                            <option value="MARCH" selected>मार्च (MARCH)</option>
+                            <option value="APRIL">अप्रैल (APRIL)</option>
+                            <option value="MAY">मई (MAY)</option>
+                            <option value="JUNE">जून (JUNE)</option>
+                            <option value="JULY">जुलाई (JULY)</option>
+                            <option value="AUGUST">अगस्त (AUGUST)</option>
+                            <option value="SEPTEMBER">सितंबर (SEPTEMBER)</option>
+                            <option value="OCTOBER">अक्टूबर (OCTOBER)</option>
+                            <option value="NOVEMBER">नवंबर (NOVEMBER)</option>
+                            <option value="DECEMBER">दिसंबर (DECEMBER)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>साल (Year)</label>
+                        <select id="billYear" class="form-control" onchange="onFormInputChanged()">
+                            <option value="2025">2025</option>
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>रेफरेंस नंबर (Ref No.)</label><input type="text" id="refNo" class="form-control" value="03" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>बिल की तारीख (Date)</label><input type="text" id="billDate" class="form-control date-input" value="30/04/2026" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>आर्डर नंबर (Order No.)</label><input type="text" id="orderNo" class="form-control" value="EE/O&M/SKT/PUR/VEHICLE/HIRE/ORD/5949" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>आर्डर तारीख</label><input type="text" id="orderDate" class="form-control date-input" value="27/02/2026" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>U.O. नंबर</label><input type="text" id="uoNo" class="form-control" value="3961" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>U.O. तारीख</label><input type="text" id="uoDate" class="form-control date-input" value="23/02/2026" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>रिसीवर का नाम (Billed To Name)</label><input type="text" id="receiverName" class="form-control" value="Assistant Engineer (Dn.)" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>उपसंभाग / स्थान (Covering Sub-Division)</label><input type="text" id="subDivisionName" class="form-control" value="उपसंभाग सक्ती (Dn.)" oninput="onFormInputChanged()"></div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: किलोमीटर रीडिंग व लॉगबुक जानकारी -->
+            <div class="card">
+                <div class="card-header"><span><i class="fas fa-tachometer-alt"></i> 2. किलोमीटर रीडिंग व लॉगबुक जानकारी</span></div>
+                <div class="grid-2">
+                    <div class="form-group"><label>ओपनिंग तारीख</label><input type="text" id="openingDate" class="form-control date-input" value="22/03/2026" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>ओपनिंग KM</label><input type="number" id="openingKm" class="form-control" value="225473" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>क्लोजिंग तारीख</label><input type="text" id="closingDate" class="form-control date-input" value="21/04/2026" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>क्लोजिंग KM</label><input type="number" id="closingKm" class="form-control" value="227961" oninput="onFormInputChanged()"></div>
+                </div>
+                <div class="grid-3" style="margin-top: 12px;">
+                    <div class="form-group"><label>लॉगबुक Vol. No.</label><input type="text" id="logbookVol" class="form-control" value="01" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>पेज (From)</label><input type="text" id="logbookPageFrom" class="form-control" value="38" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>पेज (To)</label><input type="text" id="logbookPageTo" class="form-control" value="55" oninput="onFormInputChanged()"></div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: ड्राइवर सैलरी स्लिप विवरण -->
+            <div class="card" id="driverSalaryCardGroup">
+                <div class="card-header">
+                    <span><i class="fas fa-users-gear"></i> 3. ड्राइवर सैलरी स्लिप विवरण</span>
+                    <span class="badge badge-purple" id="driverCountInfoTag">3 ड्राइवर</span>
+                </div>
+                <div class="grid-3">
+                    <div class="form-group" id="driver1Group"><label>ड्राइवर 1 का नाम</label><input type="text" id="driver1Name" class="form-control" value="SANJAY KUMAR YADAV" oninput="onFormInputChanged()"></div>
+                    <div class="form-group" id="driver2Group"><label>ड्राइवर 2 का नाम</label><input type="text" id="driver2Name" class="form-control" value="DIPESH KUMAR RATHORE" oninput="onFormInputChanged()"></div>
+                    <div class="form-group" id="driver3Group"><label>ड्राइवर 3 का नाम</label><input type="text" id="driver3Name" class="form-control" value="SHANTA KUMAR RATHORE" oninput="onFormInputChanged()"></div>
+                    <div class="form-group"><label>सैलरी भुगतान तारीख</label><input type="text" id="salaryPayDate" class="form-control date-input" value="12/04/2025" oninput="onFormInputChanged()"></div>
+                    <div class="form-group">
+                        <label>भुगतान का तरीका (Payment Mode)</label>
+                        <select id="salaryPayMode" class="form-control" onchange="onFormInputChanged()">
+                            <option value="CASH">CASH (नकद)</option>
+                            <option value="BANK TRANSFER">BANK TRANSFER (बैंक ट्रांसफर)</option>
+                            <option value="CHEQUE">CHEQUE (चेक)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: हिंदी कवरिंग पत्र विवरण -->
+            <div class="card">
+                <div class="card-header"><span><i class="fas fa-file-signature"></i> 4. हिंदी कवरिंग पत्र विवरण</span></div>
+                
+                <div style="background: #f8fafc; border: 1px solid var(--border); padding: 10px 14px; border-radius: var(--radius-md); margin-bottom: 14px; display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="includeCoveringLetter" checked onchange="onFormInputChanged()" style="width: 18px; height: 18px; cursor: pointer;">
+                    <label for="includeCoveringLetter" style="font-weight: 700; color: var(--dark-navy); font-size: 13px; cursor: pointer;">
+                        <i class="fas fa-file-circle-check" style="color:var(--primary);"></i> शामिल करें: हिंदी कवरिंग पत्र (Covering Letter)
+                    </label>
+                    <small style="color:var(--text-muted); font-size:11px;">(यदि अनचेक करेंगे तो बिल सेट में कवरिंग पत्र नहीं जुड़ेगा)</small>
+                </div>
+
+                <div class="form-group">
+                    <label>कवरिंग पत्र अवधि पाठ (Manual Any Period Text)</label>
+                    <input type="text" id="coveringPeriodText" class="form-control" value="22/01/2026 से 21/04/2026" placeholder="जैसे: 22/01/2026 से 21/04/2026 (3 महीने)" oninput="onFormInputChanged()">
+                </div>
+            </div>
+
+            <!-- SECTION 5: टैक्स इनवॉइस विवरण -->
+            <div class="card">
+                <div class="card-header"><span><i class="fas fa-file-invoice-dollar"></i> 5. टैक्स इनवॉइस विवरण</span></div>
+                <div class="form-group">
+                    <label>टैक्स इनवॉइस विवरण (Item Description on Tax Invoice)</label>
+                    <textarea id="itemDescription" rows="2" class="form-control" oninput="onFormInputChanged()">Order for Hiring of Vehicle (TATA 407 PICKUP) SAKTI UNDER E.E (O&M) CSPDCL SAKTI (Dn.)</textarea>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-success" id="saveBillBtn" style="padding: 12px 32px; font-size: 15px;" onclick="saveCurrentBill()"><i class="fas fa-cloud-arrow-up"></i> यह बिल सहेजें (Save Bill)</button>
+            </div>
+        </div>
+
+        <!-- ================= 2. PREVIEW TAB ================= -->
+        <div id="preview-tab" class="tab-content">
+            <div class="sub-tab-nav" id="previewSubTabNav"></div>
+
+            <div style="text-align: center; margin-bottom: 15px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+                <button class="btn btn-primary" onclick="openPdfModalCurrent()"><i class="fas fa-file-pdf"></i> PDF ऑप्शन्स</button>
+                <button class="btn btn-info" onclick="printCurrentFormBill()"><i class="fas fa-print"></i> डायरेक्ट प्रिंट</button>
+                <button class="btn btn-whatsapp" onclick="shareCurrentBillWhatsApp()"><i class="fab fa-whatsapp"></i> WhatsApp शेयर (Direct PDF)</button>
+            </div>
+
+            <div class="preview-workbench" id="previewWorkbenchContainer"></div>
+        </div>
+
+        <!-- ================= 3. HISTORY TAB ================= -->
+        <div id="history-tab" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <span><i class="fas fa-folder-tree"></i> सहेजे गए बिल (गाड़ी-वार अलग-अलग सूची)</span>
+                    <button class="btn btn-success" style="padding: 4px 12px; font-size: 11.5px;" onclick="exportHistoryToCsv()"><i class="fas fa-file-csv"></i> Excel/CSV एक्सपोर्ट</button>
+                </div>
+
+                <div class="bulk-toolbar" id="bulkToolbar" style="display:none;">
+                    <span style="font-weight:700; font-size:12.5px; color:#3730a3;"><i class="fas fa-check-double"></i> <span id="selectedCountText">0</span> बिल चुने गए</span>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-primary" style="padding:4px 10px; font-size:11.5px;" onclick="bulkDownloadPdf()"><i class="fas fa-file-pdf"></i> चुने हुओं का बल्क PDF</button>
+                        <button class="btn btn-info" style="padding:4px 10px; font-size:11.5px;" onclick="bulkPrintSelected()"><i class="fas fa-print"></i> चुने हुओं का बल्क प्रिंट</button>
+                    </div>
+                </div>
+                
+                <div class="history-controls">
+                    <div class="history-filter-bar" id="historyFilterPills"></div>
+                    <div style="min-width: 200px;">
+                        <input type="text" id="historySearch" class="form-control" placeholder="🔍 खोजें..." oninput="renderHistoryTable()">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th style="width:30px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAllBills(this)"></th>
+                                <th>गाड़ी नंबर व प्रकार</th>
+                                <th>महीना व साल</th>
+                                <th>रेफरेंस नं.</th>
+                                <th>कुल रन</th>
+                                <th>ग्रैंड टोटल</th>
+                                <th>कार्रवाई (Actions)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 4. MANAGE VEHICLES TAB ================= -->
+        <div id="vehicle-tab" class="tab-content">
+            <div class="card">
+                <div class="card-header"><span><i class="fas fa-truck-gear"></i> नई गाड़ी जोड़ें या बदलें</span></div>
+                <div class="grid-2">
+                    <div class="form-group"><label>मालिक / फर्म का नाम</label><input type="text" id="vOwnerName" class="form-control" value="VIJAY RATHORE"></div>
+                    <div class="form-group"><label>गाड़ी का नंबर व प्रकार</label><input type="text" id="vVehicleNo" class="form-control" value="CG-11 AP 5970, 407 (PICK-UP)"></div>
+                    <div class="form-group"><label>PAN नंबर</label><input type="text" id="vPanNo" class="form-control" value="ALAPR3246E"></div>
+                    <div class="form-group"><label>GSTIN</label><input type="text" id="vGstin" class="form-control" value="22ALAPR3246E1ZJ"></div>
+                    <div class="form-group"><label>रेट प्रति KM (Per KM Extra Rate)</label><input type="number" step="0.10" id="vExtraRate" class="form-control" value="14.20"></div>
+                    <div class="form-group"><label>मालिक मासिक चार्ज (Monthly Charges)</label><input type="number" id="vMonthlyCharges" class="form-control" value="52800"></div>
+                    <div class="form-group"><label>बैंक का नाम (Blank/Optional)</label><input type="text" id="vBankName" class="form-control" value=""></div>
+                    <div class="form-group"><label>बैंक खाता सं. (Blank/Optional)</label><input type="text" id="vBankAccount" class="form-control" value=""></div>
+                    <div class="form-group"><label>IFSC कोड (Blank/Optional)</label><input type="text" id="vIfscCode" class="form-control" value=""></div>
+                    <div class="form-group"><label>शाखा (Blank/Optional)</label><input type="text" id="vBranchName" class="form-control" value=""></div>
+                    <div class="form-group">
+                        <label>GST इनवॉइस लागू है?</label>
+                        <select id="vGstEnabled" class="form-control">
+                            <option value="true">हाँ (GST Tax Invoice Bill)</option>
+                            <option value="false">नहीं (Non-GST Bill)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>अतिरिक्त ड्राइवर संख्या (Driver Wages)</label>
+                        <select id="vDriverCount" class="form-control" onchange="updateDriverInputsVisibility()">
+                            <option value="0">0 ड्राइवर (No Salary Slips / Driver Wages)</option>
+                            <option value="1">1 ड्राइवर (0 अतिरिक्त, B * 0)</option>
+                            <option value="2">2 ड्राइवर (1 अतिरिक्त, B * 1)</option>
+                            <option value="3" selected>3 ड्राइवर (2 अतिरिक्त, B * 2)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group"><label>मालिक का पता (Address)</label><textarea id="vOwnerAddress" rows="2" class="form-control">VILL. -DONGIYA, P.O.-PORTHA, TEH.+DISTT. – SAKTI (C.G.)</textarea></div>
+                <div class="form-group"><label>किसको भेजें (To Address)</label><textarea id="vToAddress" rows="3" class="form-control">The Executive Engineer .\nChhattisgarh State Power Distribution Company Limited\nSAKTI (C.G.) (Dn.)</textarea></div>
+                
+                <div class="btn-group" style="justify-content: flex-start;">
+                    <button class="btn btn-success" onclick="saveVehicleConfig()"><i class="fas fa-plus"></i> नई गाड़ी सहेजें</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FIREBASE AUTH LOGIN MODAL -->
+    <div id="loginModal" class="modal-overlay">
+        <div class="modal-card">
+            <h3 style="margin-bottom:15px; color:var(--dark-navy); font-weight:800;"><i class="fas fa-user-lock"></i> क्लाउड लॉगिन / अकाउंट</h3>
+            <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;">लॉगिन करने के बाद आपका डेटा दुनिया में कहीं भी किसी भी डिवाइस पर ऑटो-सिंक हो जाएगा।</p>
+            <div class="form-group" style="text-align:left;">
+                <label>Email आईडी</label>
+                <input type="email" id="authEmail" class="form-control" placeholder="आपका Email लिखें">
+            </div>
+            <div class="form-group" style="text-align:left; margin-bottom:18px;">
+                <label>Password</label>
+                <input type="password" id="authPassword" class="form-control" placeholder="पासवर्ड लिखें (कम से कम 6 अक्षर)">
+            </div>
+            <div style="display:flex; gap:10px; justify-content:center;">
+                <button class="btn btn-success" onclick="handleLogin()"><i class="fas fa-right-to-bracket"></i> Login करें</button>
+                <button class="btn btn-info" onclick="handleRegister()"><i class="fas fa-user-plus"></i> नया खाता बनाएं</button>
+            </div>
+            <button class="btn btn-danger" style="margin-top:15px; width:100%;" onclick="closeLoginModal()"><i class="fas fa-xmark"></i> बंद करें</button>
+        </div>
+    </div>
+
+    <!-- PDF OPTIONS POPUP MODAL -->
+    <div id="pdfOptionsModal" class="modal-overlay">
+        <div class="modal-card">
+            <h3 style="margin-bottom: 15px; color: var(--dark-navy);"><i class="fas fa-file-pdf"></i> PDF डाउनलोड विकल्प चुनें</h3>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <button class="btn btn-primary" onclick="executePdfDownloadMode('ALL')"><i class="fas fa-boxes-packing"></i> 📦 1. संपूर्ण पैकेज (सभी पन्ने)</button>
+                <button class="btn btn-success" onclick="executePdfDownloadMode('BILL_SET')"><i class="fas fa-file-invoice"></i> 📄 2. केवल बिल सेट (Bill+Cert+TaxInv)</button>
+                <button class="btn btn-info" onclick="executePdfDownloadMode('COVERING_ONLY')"><i class="fas fa-file-lines"></i> ✉️ 3. केवल हिंदी कवरिंग पत्र (Separate)</button>
+                <button class="btn btn-warning" onclick="executePdfDownloadMode('SALARY_ONLY')"><i class="fas fa-users-gear"></i> 💵 4. केवल ड्राइवर सैलरी स्लिप्स</button>
+                <button class="btn btn-danger" style="margin-top:10px;" onclick="closePdfModal()"><i class="fas fa-xmark"></i> बंद करें</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="printableContainer"></div>
+    <div id="loader" class="loader"><div class="spinner"></div><p style="margin-top: 15px; font-weight: 700;" id="loaderMsg">प्रक्रिया जारी है...</p></div>
+
+    <!-- ALL-IN-ONE JAVASCRIPT ENGINE -->
+    <script>
+        // SAFE FAIL-PROOF FIREBASE CONFIG
+        const firebaseConfig = {
+          apiKey: "AIzaSyCq6YLvP92Q4-tHSfJROgJPq1rxTfcbpqE",
+          authDomain: "smartbillpro-bc979.firebaseapp.com",
+          projectId: "smartbillpro-bc979",
+          storageBucket: "smartbillpro-bc979.firebasestorage.app",
+          messagingSenderId: "710923214463",
+          appId: "1:710923214463:web:9354da3fd664a456b7294a",
+          measurementId: "G-D3B9L7BGPH"
+        };
+
+        let auth = null, db = null, currentUser = null, isFirebaseConnected = false;
+
+        function initFirebase() {
+            try {
+                if (typeof firebase !== 'undefined' && firebase.initializeApp) {
+                    firebase.initializeApp(firebaseConfig);
+                    auth = firebase.auth();
+                    db = firebase.firestore();
+                    isFirebaseConnected = true;
+                    console.log("Firebase initialized successfully!");
+                }
+            } catch(e) {
+                console.warn("Firebase Running Offline:", e);
+                isFirebaseConnected = false;
+            }
+        }
+        initFirebase();
+
+        function getVal(id) {
+            const el = document.getElementById(id);
+            return el ? el.value : '';
+        }
+
+        function setVal(id, val) {
+            const el = document.getElementById(id);
+            if (el) el.value = (val !== undefined && val !== null) ? val : '';
+        }
+
+        function updateSyncBadge() {
+            const badge = document.getElementById('syncStatusBadge');
+            if (!badge) return;
+            if (isFirebaseConnected && currentUser) {
+                badge.className = 'sync-badge sync-online';
+                badge.innerHTML = `<i class="fas fa-cloud"></i> Firebase Sync On`;
+            } else {
+                badge.className = 'sync-badge sync-offline';
+                badge.innerHTML = `<i class="fas fa-hard-drive"></i> Offline Mode`;
+            }
+        }
+
+        // 100% EXACT VEHICLE DATASETS EXTRACTED FROM YOUR PDF DOCUMENTS
+        const defaultVehicles = [
+            {
+                id: 'v1',
+                ownerName: 'VIJAY RATHORE',
+                vehicleNo: 'CG-11 AP 5970, 407 (PICK-UP)',
+                panNo: 'ALAPR3246E',
+                gstin: '22ALAPR3246E1ZJ',
+                vendorNo: '318806',
+                gstEnabled: true,
+                driverCount: 0,
+                extraRate: 14.20,
+                monthlyCharges: 52800.00,
+                ownerAddress: 'VILL. -DONGIYA, P.O.-PORTHA, TEH.+DISTT. – SAKTI (C.G.)',
+                toAddress: 'The Executive Engineer .\nChhattisgarh State Power Distribution Company Limited\nSAKTI (C.G.) (Dn.)',
+                orderNo: 'EE/O&M/SKT/PUR/VEHICLE/HIRE/ORD/5949',
+                orderDate: '27/02/2026',
+                uoNo: '3961',
+                uoDate: '23/02/2026',
+                receiverName: 'Assistant Engineer (Dn.)',
+                subDivisionName: 'उपसंभाग सक्ती (Dn.)',
+                itemDescription: 'Order for Hiring of Vehicle (TATA 407 PICKUP) SAKTI UNDER E.E (O&M) CSPDCL SAKTI (Dn.)',
+                billMonth: 'MARCH',
+                billYear: '2026',
+                refNo: '03',
+                billDate: '30/04/2026',
+                openingDate: '22/03/2026',
+                closingDate: '21/04/2026',
+                openingKm: 225473,
+                closingKm: 227961,
+                logbookVol: '01',
+                logbookPageFrom: '38',
+                logbookPageTo: '55',
+                coveringPeriodText: '22/01/2026 से 21/04/2026',
+                driver1Name: '', driver2Name: '', driver3Name: '', salaryPayDate: '', salaryPayMode: 'CASH',
+                bankName: '', bankAccount: '', ifscCode: '', branchName: ''
+            },
+            {
+                id: 'v2',
+                ownerName: 'VIJAY RATHORE',
+                vehicleNo: 'CG-11 AW 7858, 207 (PICK-UP)',
+                panNo: 'ALAPR3246E',
+                gstin: '22ALAPR3246E1ZJ',
+                vendorNo: '318806',
+                gstEnabled: true,
+                driverCount: 3,
+                extraRate: 11.40,
+                monthlyCharges: 43800.00,
+                ownerAddress: 'VILL. -DONGIYA, P.O.-PORTHA, TEH.+DISTT. – SAKTI (C.G.)',
+                toAddress: 'The Junior Engineer .\nChhattisgarh State Power Distribution Company Limited\nSAKTI (C.G.)',
+                orderNo: 'EE/O&M/SKT/PUR/VEHICLE/HIRE/ORD/1810',
+                orderDate: '16/07/2025',
+                uoNo: '1224',
+                uoDate: '27/06/2025',
+                receiverName: 'Junior Engineer (T)',
+                subDivisionName: 'उपसंभाग सक्ती के अधीनस्थ सक्ती (T)',
+                itemDescription: 'Order for Hiring of Vehicle (MAHINDRA 207 PICKUP) SAKTI (R) UNDER E.E (O&M) CSPDCL SAKTI',
+                billMonth: 'JUNE',
+                billYear: '2026',
+                refNo: '12',
+                billDate: '30/06/2026',
+                openingDate: '28/05/2026',
+                closingDate: '27/06/2026',
+                openingKm: 141017,
+                closingKm: 143015,
+                logbookVol: '04',
+                logbookPageFrom: '62',
+                logbookPageTo: '79',
+                coveringPeriodText: '28/03/2026 से 27/06/2026',
+                driver1Name: 'DAYARAM YADAV',
+                driver2Name: 'RAM KUMAR',
+                driver3Name: 'SURESH KUMAR RATHORE',
+                salaryPayDate: '07/07/2026',
+                salaryPayMode: 'CASH',
+                bankName: '', bankAccount: '', ifscCode: '', branchName: ''
+            },
+            {
+                id: 'v3',
+                ownerName: 'VIJAY RATHORE',
+                vehicleNo: 'CG-11 BJ 7967, 207 (PICK-UP)',
+                panNo: 'ALAPR3246E',
+                gstin: '22ALAPR3246E1ZJ',
+                vendorNo: '318806',
+                gstEnabled: true,
+                driverCount: 3,
+                extraRate: 11.40,
+                monthlyCharges: 43800.00,
+                ownerAddress: 'VILL. -DONGIYA, P.O.-PORTHA, TEH.+DISTT. – SAKTI (C.G.)',
+                toAddress: 'The Junior Engineer .\nChhattisgarh State Power Distribution Company Limited\nSAKTI (C.G.)',
+                orderNo: 'EE/O&M/SKT/PUR/VEHICLE/HIRE/ORD/6012',
+                orderDate: '03/03/2026',
+                uoNo: '3910',
+                uoDate: '18/02/2026',
+                receiverName: 'Junior Engineer (T)',
+                subDivisionName: 'उपसंभाग सक्ती के अधीनस्थ सक्ती (R )',
+                itemDescription: 'Order for Hiring of Vehicle (TATA 207 PICKUP) SAKTI (R) UNDER E.E (O&M) CSPDCL SAKTI',
+                billMonth: 'JULY',
+                billYear: '2026',
+                refNo: '07',
+                billDate: '30/08/2026',
+                openingDate: '11/07/2026',
+                closingDate: '10/08/2026',
+                openingKm: 71919,
+                closingKm: 73917,
+                logbookVol: '02',
+                logbookPageFrom: '44',
+                logbookPageTo: '63',
+                coveringPeriodText: '11/05/2026 से 10/08/2026',
+                driver1Name: 'SANJAY KUMAR YADAV',
+                driver2Name: 'DIPESH KUMAR RATHORE',
+                driver3Name: 'SHANTA KUMAR RATHORE',
+                salaryPayDate: '12/04/2025',
+                salaryPayMode: 'CASH',
+                bankName: '', bankAccount: '', ifscCode: '', branchName: ''
+            },
+            {
+                id: 'v4',
+                ownerName: 'MONGRA BAI',
+                vehicleNo: 'CG-11 AX-7408, 207 (PICK-UP)',
+                panNo: 'DCAPR3992D',
+                gstin: 'N/A',
+                vendorNo: '318807',
+                gstEnabled: false,
+                driverCount: 3,
+                extraRate: 11.40,
+                monthlyCharges: 43800.00,
+                ownerAddress: 'ADD - VILL. RISDA POST - MUKTARAJA TEH - SARAGAON',
+                toAddress: 'The Executive Engineer (O&M) Dn.\nChhattisgarh State Power Distribution Company Limited\nADBHAR (C.G.)',
+                orderNo: 'EE/O&M/SKT/PUR/VEHICLE/HIRE/ORD/6041',
+                orderDate: '05/03/2026',
+                uoNo: '3911',
+                uoDate: '18/02/2026',
+                receiverName: 'Executive Engineer (O&M) Dn.',
+                subDivisionName: 'उपसंभाग सक्ती के अधीनस्थ अड़भार (डीसी )',
+                itemDescription: 'Order for Hiring of Vehicle (BOLERO 207 PICKUP) ADBHAR UNDER E.E (O&M) CSPDCL SAKTI',
+                billMonth: 'MARCH',
+                billYear: '2025',
+                refNo: '05',
+                billDate: '30/03/2026',
+                openingDate: '28/02/2026',
+                closingDate: '27/03/2026',
+                openingKm: 98117,
+                closingKm: 100073,
+                logbookVol: '02',
+                logbookPageFrom: '25',
+                logbookPageTo: '45',
+                coveringPeriodText: '28/01/2026 से 27/04/2026',
+                driver1Name: 'SURENDRA KUMAR RATHORE',
+                driver2Name: 'NITESH KUMAR RATHORE',
+                driver3Name: 'PRINCE RATHORE',
+                salaryPayDate: '07/05/2026',
+                salaryPayMode: 'CASH',
+                bankName: '', bankAccount: '', ifscCode: '', branchName: ''
+            }
+        ];
+
+        let vehicles = [];
+        function loadVehicles() {
+            try {
+                let vData = JSON.parse(localStorage.getItem('smart_bill_v12_pro'));
+                if (!Array.isArray(vData) || vData.length < 4 || !vData[0]?.vehicleNo || !vData[0]?.ownerName || !vData[0]?.openingKm) {
+                    localStorage.setItem('smart_bill_v12_pro', JSON.stringify(defaultVehicles));
+                    vehicles = defaultVehicles;
+                } else {
+                    vehicles = vData.map((v, idx) => {
+                        const def = defaultVehicles[idx] || defaultVehicles[0];
+                        return { ...def, ...v };
+                    });
+                }
+            } catch(e) {
+                localStorage.setItem('smart_bill_v12_pro', JSON.stringify(defaultVehicles));
+                vehicles = defaultVehicles;
+            }
+        }
+        loadVehicles();
+
+        let savedBills = [];
+        try { savedBills = JSON.parse(localStorage.getItem('app_saved_bills')) || []; } catch(e) { savedBills = []; }
+
+        // REMEMBER LAST SELECTED VEHICLE ON REFRESH
+        let activeVehicleId = localStorage.getItem('smart_bill_active_v_id') || vehicles[0]?.id || 'v1';
+        if (!vehicles.some(v => v.id === activeVehicleId)) activeVehicleId = vehicles[0]?.id || 'v1';
+
+        let selectedFilterVehicleId = activeVehicleId;
+        let activePreviewTabId = 'p4';
+        let editingBillId = null;
+        let targetModalBillData = null;
+        let selectedBillIds = [];
+
+        const configRates = { dailyWages: 11810.00, epfRate: 0.13, esicAmount: 383.83, bonusRate: 0.0833, gstRate: 0.09 };
+        const monthNames = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            try { initVehicleSelector(); } catch(e) {}
+            try { switchVehicle(); } catch(e) {}
+            try { setupFastEnterKeyNavigation(); } catch(e) {}
+            try { setupAutoDateFormatting(); } catch(e) {}
+            try { setupFirebaseAuthListener(); } catch(e) {}
+        });
+
+        // FORM INPUT CHANGE HANDLER (AUTO SAVES TYPED DRAFT PER VEHICLE)
+        function onFormInputChanged() {
+            calculateBill();
+            saveFormStateForVehicle();
+        }
+
+        function saveFormStateForVehicle() {
+            if (editingBillId || !activeVehicleId) return;
+            const state = {
+                billMonth: getVal('billMonth'),
+                billYear: getVal('billYear'),
+                refNo: getVal('refNo'),
+                billDate: getVal('billDate'),
+                orderNo: getVal('orderNo'),
+                orderDate: getVal('orderDate'),
+                uoNo: getVal('uoNo'),
+                uoDate: getVal('uoDate'),
+                receiverName: getVal('receiverName'),
+                subDivisionName: getVal('subDivisionName'),
+                openingDate: getVal('openingDate'),
+                openingKm: getVal('openingKm'),
+                closingDate: getVal('closingDate'),
+                closingKm: getVal('closingKm'),
+                logbookVol: getVal('logbookVol'),
+                logbookPageFrom: getVal('logbookPageFrom'),
+                logbookPageTo: getVal('logbookPageTo'),
+                driver1Name: getVal('driver1Name'),
+                driver2Name: getVal('driver2Name'),
+                driver3Name: getVal('driver3Name'),
+                salaryPayDate: getVal('salaryPayDate'),
+                salaryPayMode: getVal('salaryPayMode'),
+                includeCovering: document.getElementById('includeCoveringLetter')?.checked ?? true,
+                coveringPeriodText: getVal('coveringPeriodText'),
+                itemDescription: getVal('itemDescription')
+            };
+            localStorage.setItem(`smart_bill_form_state_${activeVehicleId}`, JSON.stringify(state));
+        }
+
+        function loadFormStateForVehicle(v) {
+            if (editingBillId) return;
+            const savedStateJson = localStorage.getItem(`smart_bill_form_state_${v.id}`);
+            if (savedStateJson) {
+                try {
+                    const s = JSON.parse(savedStateJson);
+                    setVal('billMonth', s.billMonth);
+                    setVal('billYear', s.billYear);
+                    setVal('refNo', s.refNo);
+                    setVal('billDate', s.billDate);
+                    setVal('orderNo', s.orderNo);
+                    setVal('orderDate', s.orderDate);
+                    setVal('uoNo', s.uoNo);
+                    setVal('uoDate', s.uoDate);
+                    setVal('receiverName', s.receiverName);
+                    setVal('subDivisionName', s.subDivisionName);
+                    setVal('openingDate', s.openingDate);
+                    setVal('openingKm', s.openingKm);
+                    setVal('closingDate', s.closingDate);
+                    setVal('closingKm', s.closingKm);
+                    setVal('logbookVol', s.logbookVol);
+                    setVal('logbookPageFrom', s.logbookPageFrom);
+                    setVal('logbookPageTo', s.logbookPageTo);
+                    setVal('driver1Name', s.driver1Name);
+                    setVal('driver2Name', s.driver2Name);
+                    setVal('driver3Name', s.driver3Name);
+                    setVal('salaryPayDate', s.salaryPayDate);
+                    setVal('salaryPayMode', s.salaryPayMode);
+                    const chk = document.getElementById('includeCoveringLetter');
+                    if (chk) chk.checked = s.includeCovering !== false;
+                    setVal('coveringPeriodText', s.coveringPeriodText);
+                    setVal('itemDescription', s.itemDescription);
+                    return;
+                } catch(e) {}
+            }
+
+            // DEFAULT PDF DATASET FALLBACK IF NO DRAFT EXISTS
+            setVal('billMonth', v.billMonth || 'MARCH');
+            setVal('billYear', v.billYear || '2026');
+            setVal('refNo', v.refNo || '01');
+            setVal('billDate', v.billDate || '');
+            setVal('orderNo', v.orderNo || '');
+            setVal('orderDate', v.orderDate || '');
+            setVal('uoNo', v.uoNo || '');
+            setVal('uoDate', v.uoDate || '');
+            setVal('receiverName', v.receiverName || 'Assistant Engineer (Dn.)');
+            setVal('subDivisionName', v.subDivisionName || '');
+            setVal('openingDate', v.openingDate || '');
+            setVal('openingKm', v.openingKm || 0);
+            setVal('closingDate', v.closingDate || '');
+            setVal('closingKm', v.closingKm || 0);
+            setVal('logbookVol', v.logbookVol || '01');
+            setVal('logbookPageFrom', v.logbookPageFrom || '01');
+            setVal('logbookPageTo', v.logbookPageTo || '10');
+            setVal('driver1Name', v.driver1Name || '');
+            setVal('driver2Name', v.driver2Name || '');
+            setVal('driver3Name', v.driver3Name || '');
+            setVal('salaryPayDate', v.salaryPayDate || '');
+            setVal('salaryPayMode', v.salaryPayMode || 'CASH');
+            const chk = document.getElementById('includeCoveringLetter');
+            if (chk) chk.checked = true;
+            setVal('coveringPeriodText', v.coveringPeriodText || '');
+            setVal('itemDescription', v.itemDescription || '');
+        }
+
+        function setupFirebaseAuthListener() {
+            if (!isFirebaseConnected || !auth) {
+                updateSyncBadge();
+                return;
+            }
+            try {
+                auth.onAuthStateChanged(async (user) => {
+                    if (user) {
+                        currentUser = user;
+                        const tag = document.getElementById('userEmailTag');
+                        if(tag) tag.textContent = user.email;
+                        document.getElementById('loginModalBtn').style.display = 'none';
+                        document.getElementById('logoutBtn').style.display = 'inline-flex';
+                        updateSyncBadge();
+                        closeLoginModal();
+                        await loadBillsFromFirebase(user.uid);
+                    } else {
+                        currentUser = null;
+                        const tag = document.getElementById('userEmailTag');
+                        if(tag) tag.textContent = 'गेस्ट मोड';
+                        document.getElementById('loginModalBtn').style.display = 'inline-flex';
+                        document.getElementById('logoutBtn').style.display = 'none';
+                        updateSyncBadge();
+                    }
+                });
+            } catch(e) {
+                updateSyncBadge();
+            }
+        }
+
+        function openLoginModal() { document.getElementById('loginModal').style.display = 'flex'; }
+        function closeLoginModal() { document.getElementById('loginModal').style.display = 'none'; }
+
+        async function handleLogin() {
+            if(!auth) { alert("फ़ायरबेस कनेक्ट नहीं है!"); return; }
+            const email = getVal('authEmail').trim();
+            const pass = getVal('authPassword').trim();
+            if(!email || !pass) { alert("कृपया ईमेल और पासवर्ड दोनों दर्ज करें!"); return; }
+            try {
+                await auth.signInWithEmailAndPassword(email, pass);
+                alert("सफलतापूर्वक लॉगिन हो गया!");
+            } catch(err) {
+                alert("लॉगिन त्रुटि: " + err.message);
+            }
+        }
+
+        async function handleRegister() {
+            if(!auth) { alert("फ़ायरबेस कनेक्ट नहीं है!"); return; }
+            const email = getVal('authEmail').trim();
+            const pass = getVal('authPassword').trim();
+            if(!email || !pass) { alert("कृपया ईमेल और पासवर्ड दोनों दर्ज करें!"); return; }
+            if(pass.length < 6) { alert("पासवर्ड कम से कम 6 अक्षरों का होना चाहिए!"); return; }
+            try {
+                await auth.createUserWithEmailAndPassword(email, pass);
+                alert("नया फ़ायरबेस खाता बन गया है और लॉगिन हो गया!");
+            } catch(err) {
+                alert("खाता बनाने में त्रुटि: " + err.message);
+            }
+        }
+
+        function logoutUser() {
+            if(auth) {
+                auth.signOut().then(() => {
+                    alert("लॉगआउट हो गया!");
+                    location.reload();
+                });
+            }
+        }
+
+        async function syncBillToFirebase(billData) {
+            if (!isFirebaseConnected || !db || !currentUser) return;
+            try {
+                await db.collection("users").doc(currentUser.uid).collection("bills").doc(billData.id).set(billData);
+            } catch (err) {}
+        }
+
+        async function deleteBillFromFirebase(billId) {
+            if (!isFirebaseConnected || !db || !currentUser) return;
+            try {
+                await db.collection("users").doc(currentUser.uid).collection("bills").doc(billId).delete();
+            } catch (err) {}
+        }
+
+        async function loadBillsFromFirebase(uid) {
+            if (!isFirebaseConnected || !db || !uid) return;
+            try {
+                const snapshot = await db.collection("users").doc(uid).collection("bills").orderBy("createdAt", "desc").get();
+                if (!snapshot.empty) {
+                    savedBills = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    localStorage.setItem('app_saved_bills', JSON.stringify(savedBills));
+                    renderHistoryFilterPills();
+                    renderHistoryTable();
+                }
+            } catch (err) {}
+        }
+
+        function forceLoadFourVehicles() {
+            localStorage.setItem('smart_bill_v12_pro', JSON.stringify(defaultVehicles));
+            vehicles = defaultVehicles;
+            activeVehicleId = vehicles[0].id;
+            localStorage.setItem('smart_bill_active_v_id', activeVehicleId);
+            selectedFilterVehicleId = activeVehicleId;
+            
+            // Clear all drafts to force load exact default PDF data
+            defaultVehicles.forEach(v => localStorage.removeItem(`smart_bill_form_state_${v.id}`));
+            
+            initVehicleSelector();
+            switchVehicle();
+            alert("4 असली गाड़ियाँ (5970, 7858, 7967, 7408) रिस्टोर हो गई हैं!");
+        }
+
+        function setupFastEnterKeyNavigation() {
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && e.target.classList.contains('form-control')) {
+                    if (e.target.tagName === 'TEXTAREA' && e.shiftKey) return;
+                    e.preventDefault();
+                    const inputs = Array.from(document.querySelectorAll('#form-tab .form-control:not([disabled])'));
+                    const currentIndex = inputs.indexOf(e.target);
+                    if (currentIndex >= 0 && currentIndex < inputs.length - 1) {
+                        inputs[currentIndex + 1].focus();
+                        if (inputs[currentIndex + 1].select) inputs[currentIndex + 1].select();
+                    } else if (currentIndex === inputs.length - 1) {
+                        saveCurrentBill();
+                    }
+                }
+            });
+        }
+
+        function setupAutoDateFormatting() {
+            document.querySelectorAll('.date-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    let val = e.target.value.replace(/\D/g, '');
+                    if (val.length > 2) val = val.slice(0, 2) + '/' + val.slice(2);
+                    if (val.length > 5) val = val.slice(0, 5) + '/' + val.slice(5, 9);
+                    e.target.value = val;
+                    onFormInputChanged();
+                });
+            });
+        }
+
+        function addOneMonthToDateString(dateStr) {
+            if (!dateStr) return dateStr;
+            let sep = dateStr.includes('/') ? '/' : (dateStr.includes('.') ? '.' : '-');
+            if (!dateStr.includes(sep)) return dateStr;
+            let parts = dateStr.split(sep);
+            if (parts.length !== 3) return dateStr;
+            let d = parseInt(parts[0], 10), m = parseInt(parts[1], 10), y = parseInt(parts[2], 10);
+            m++;
+            if (m > 12) { m = 1; y++; }
+            let maxDays = new Date(y, m, 0).getDate();
+            if (d > maxDays) d = maxDays;
+            return `${d.toString().padStart(2, '0')}${sep}${m.toString().padStart(2, '0')}${sep}${y}`;
+        }
+
+        function numberToWordsIndian(num) {
+            num = Math.round(num);
+            if (num === 0) return 'Zero Rupees Only';
+            const a = ['', 'One ', 'Two ', 'Three ', 'Four ', 'Five ', 'Six ', 'Seven ', 'Eight ', 'Nine ', 'Ten ', 'Eleven ', 'Twelve ', 'Thirteen ', 'Fourteen ', 'Fifteen ', 'Sixteen ', 'Seventeen ', 'Eighteen ', 'Nineteen '];
+            const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            const inWords = (n) => {
+                let str = '';
+                if (n > 99) { str += a[Math.floor(n / 100)] + 'Hundred '; n %= 100; }
+                if (n > 0) {
+                    if (str !== '') str += 'and ';
+                    str += (a[n] || (b[Math.floor(n / 10)] + ' ' + a[n % 10]));
+                }
+                return str;
+            };
+            let result = '';
+            let crore = Math.floor(num / 10000000); num %= 10000000;
+            let lakh = Math.floor(num / 100000); num %= 100000;
+            let thousand = Math.floor(num / 1000); num %= 1000;
+
+            if (crore > 0) result += inWords(crore) + 'Crore ';
+            if (lakh > 0) result += inWords(lakh) + 'Lakh ';
+            if (thousand > 0) result += inWords(thousand) + 'Thousand ';
+            if (num > 0) result += inWords(num);
+
+            return 'RUPEES ' + result.trim() + ' ONLY';
+        }
+
+        function showTab(tabId, btnElement) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            const targetContent = document.getElementById(tabId);
+            if (targetContent) targetContent.classList.add('active');
+            
+            if (btnElement) {
+                btnElement.classList.add('active');
+            } else {
+                const matchingBtn = document.querySelector(`.tab-btn[onclick*="${tabId}"]`);
+                if (matchingBtn) matchingBtn.classList.add('active');
+            }
+            
+            if (tabId === 'preview-tab') renderPreviewPages();
+            if (tabId === 'history-tab') { renderHistoryFilterPills(); renderHistoryTable(); }
+        }
+
+        function initVehicleSelector() {
+            const select = document.getElementById('activeVehicleSelect');
+            if (!select) return;
+            select.innerHTML = '';
+            vehicles.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                const shortNo = (v.vehicleNo || 'VEHICLE').split(',')[0];
+                const ownerShort = (v.ownerName || 'OWNER').split(' ')[0];
+                opt.textContent = `${shortNo} (${ownerShort})`;
+                select.appendChild(opt);
+            });
+            select.value = activeVehicleId;
+            updateFormVehicleTag();
+        }
+
+        function getActiveVehicle() {
+            if (!Array.isArray(vehicles) || vehicles.length === 0) {
+                vehicles = defaultVehicles;
+            }
+            const found = vehicles.find(v => v && v.id === activeVehicleId);
+            const def = defaultVehicles.find(d => d.id === activeVehicleId) || defaultVehicles[0];
+            return { ...def, ...found };
+        }
+
+        function switchVehicle() {
+            const select = document.getElementById('activeVehicleSelect');
+            if (!select) return;
+            activeVehicleId = select.value;
+            localStorage.setItem('smart_bill_active_v_id', activeVehicleId);
+            selectedFilterVehicleId = activeVehicleId;
+
+            const v = getActiveVehicle();
+            if (!v) return;
+
+            // 1. Populate Vehicle Config Tab
+            setVal('vOwnerName', v.ownerName);
+            setVal('vVehicleNo', v.vehicleNo);
+            setVal('vPanNo', v.panNo);
+            setVal('vGstin', v.gstin);
+            setVal('vExtraRate', v.extraRate || 11.40);
+            setVal('vMonthlyCharges', v.monthlyCharges || 43800.00);
+            setVal('vBankName', v.bankName || '');
+            setVal('vBankAccount', v.bankAccount || '');
+            setVal('vIfscCode', v.ifscCode || '');
+            setVal('vBranchName', v.branchName || '');
+            setVal('vGstEnabled', v.gstEnabled ? "true" : "false");
+            setVal('vDriverCount', v.driverCount !== undefined ? v.driverCount : 3);
+            setVal('vOwnerAddress', v.ownerAddress || '');
+            setVal('vToAddress', v.toAddress || '');
+
+            // 2. Populate Bill Form Fields (Loads Draft or Default PDF Dataset)
+            loadFormStateForVehicle(v);
+
+            updateDriverInputsVisibility();
+            updateFormVehicleTag();
+
+            calculateBill();
+            renderHistoryFilterPills();
+            renderHistoryTable();
+        }
+
+        function updateDriverInputsVisibility() {
+            const v = getActiveVehicle();
+            const count = v ? (v.driverCount !== undefined ? v.driverCount : 3) : parseInt(getVal('vDriverCount')) || 0;
+            const cardGroup = document.getElementById('driverSalaryCardGroup');
+            if(!cardGroup) return;
+            if (count === 0) {
+                cardGroup.style.display = 'none';
+            } else {
+                cardGroup.style.display = 'block';
+                const addCount = Math.max(0, count - 1);
+                document.getElementById('driverCountInfoTag').textContent = `${count} ड्राइवर (${addCount} अतिरिक्त B*${addCount})`;
+                document.getElementById('driver1Group').style.display = count >= 1 ? 'block' : 'none';
+                document.getElementById('driver2Group').style.display = count >= 2 ? 'block' : 'none';
+                document.getElementById('driver3Group').style.display = count >= 3 ? 'block' : 'none';
+            }
+        }
+
+        function updateFormVehicleTag() {
+            const v = getActiveVehicle();
+            const tag = document.getElementById('currentVehicleNameTag');
+            if(tag && v && v.vehicleNo) tag.textContent = `${v.vehicleNo.split(',')[0]} (${v.ownerName})`;
+        }
+
+        // ACCURATE BILL CALCULATION ENGINE (WITH ADDITIONAL DRIVER WAGES FORMULA B * (DriverCount - 1))
+        function getBillCalculations() {
+            const v = getActiveVehicle();
+            const openingKm = parseFloat(getVal('openingKm')) || 0;
+            const closingKm = parseFloat(getVal('closingKm')) || 0;
+            const totalRun = Math.max(0, closingKm - openingKm);
+            const extraRun = Math.max(0, totalRun - 1250);
+            
+            const extraRate = v.extraRate || 11.40;
+            const monthlyCharges = v.monthlyCharges || 43800.00;
+
+            const extraAmount = extraRun * extraRate;
+            const totalA = monthlyCharges + extraAmount;
+
+            const epfAmount = configRates.dailyWages * configRates.epfRate;
+            const esicAmount = configRates.esicAmount;
+            const bonusAmount = configRates.dailyWages * configRates.bonusRate;
+            const totalB = configRates.dailyWages + epfAmount + esicAmount + bonusAmount;
+
+            const driverCount = v.driverCount !== undefined ? v.driverCount : 3;
+            // ADDITIONAL DRIVER WAGES FORMULA: Total Driver Count minus 1 (Primary driver included in monthly charge)
+            const additionalDriverCount = driverCount > 0 ? Math.max(0, driverCount - 1) : 0;
+            const totalC = totalB * additionalDriverCount;
+            const totalAC = totalA + totalC;
+
+            let cgst = 0, sgst = 0, grandTotal = totalAC;
+            if (v.gstEnabled) {
+                cgst = totalAC * configRates.gstRate;
+                sgst = totalAC * configRates.gstRate;
+                grandTotal = totalAC + cgst + sgst;
+            }
+
+            const inWords = numberToWordsIndian(grandTotal);
+
+            const driverSalaryGross = configRates.dailyWages + bonusAmount;
+            const driverSalaryDeductions = epfAmount + esicAmount;
+            const driverSalaryNet = driverSalaryGross - driverSalaryDeductions;
+            const driverSalaryInWords = numberToWordsIndian(driverSalaryNet);
+
+            return {
+                vehicle: v,
+                includeCovering: document.getElementById('includeCoveringLetter')?.checked ?? true,
+                billMonth: getVal('billMonth') || 'MARCH',
+                billYear: getVal('billYear') || '2026',
+                refNo: getVal('refNo') || '01',
+                billDate: getVal('billDate') || '30/04/2026',
+                orderNo: getVal('orderNo') || '',
+                orderDate: getVal('orderDate') || '',
+                uoNo: getVal('uoNo') || '',
+                uoDate: getVal('uoDate') || '',
+                receiverName: getVal('receiverName') || 'Assistant Engineer (Dn.)',
+                subDivisionName: getVal('subDivisionName') || 'उपसंभाग सक्ती (Dn.)',
+                coveringPeriodText: getVal('coveringPeriodText') || '',
+                itemDescription: getVal('itemDescription') || '',
+                driver1Name: getVal('driver1Name') || '',
+                driver2Name: getVal('driver2Name') || '',
+                driver3Name: getVal('driver3Name') || '',
+                salaryPayDate: getVal('salaryPayDate') || '',
+                salaryPayMode: getVal('salaryPayMode') || 'CASH',
+                openingDate: getVal('openingDate') || '',
+                closingDate: getVal('closingDate') || '',
+                openingKm, closingKm, totalRun, extraRun, extraAmount, totalA, extraRate, monthlyCharges,
+                dailyWages: configRates.dailyWages, epfAmount, esicAmount, bonusAmount, totalB, additionalDriverCount, totalC, totalAC,
+                cgst, sgst, grandTotal, inWords,
+                driverSalaryGross, driverSalaryDeductions, driverSalaryNet, driverSalaryInWords,
+                logbookVol: getVal('logbookVol') || '01',
+                logbookPageFrom: getVal('logbookPageFrom') || '01',
+                logbookPageTo: getVal('logbookPageTo') || '10'
+            };
+        }
+
+        function calculateBill() {
+            const d = getBillCalculations();
+            const elRun = document.getElementById('calcTotalRun');
+            if(elRun) elRun.textContent = d.totalRun + ' KM';
+            const elExRun = document.getElementById('calcExtraRun');
+            if(elExRun) elExRun.textContent = d.extraRun + ' KM';
+            const elExAmt = document.getElementById('calcExtraAmount');
+            if(elExAmt) elExAmt.textContent = d.extraAmount.toFixed(2);
+            const elGrand = document.getElementById('calcGrandTotal');
+            if(elGrand) elGrand.textContent = d.grandTotal.toFixed(2);
+            const elWords = document.getElementById('calcInWords');
+            if(elWords) elWords.textContent = d.inWords;
+        }
+
+        function cloneToNextMonth() {
+            const currentMonth = getVal('billMonth');
+            const idx = monthNames.indexOf(currentMonth);
+            if (idx !== -1) {
+                const nextIdx = (idx + 1) % 12;
+                setVal('billMonth', monthNames[nextIdx]);
+                if (nextIdx === 0) {
+                    const currentYear = parseInt(getVal('billYear')) || 2026;
+                    setVal('billYear', (currentYear + 1).toString());
+                }
+            }
+
+            const newOpeningDate = addOneMonthToDateString(getVal('openingDate'));
+            const newClosingDate = addOneMonthToDateString(getVal('closingDate'));
+            const newBillDate = addOneMonthToDateString(getVal('billDate'));
+            const newSalaryPayDate = addOneMonthToDateString(getVal('salaryPayDate'));
+
+            setVal('openingDate', newOpeningDate);
+            setVal('closingDate', newClosingDate);
+            setVal('billDate', newBillDate);
+            setVal('salaryPayDate', newSalaryPayDate);
+
+            // PRESERVE MANUAL COVERING PERIOD TEXT (DOES NOT OVERWRITE IF USER TYPED MULTI-MONTH DATES)
+
+            const currentClosing = parseInt(getVal('closingKm')) || 0;
+            setVal('openingKm', currentClosing);
+            setVal('closingKm', currentClosing + 1500);
+            
+            const currentRef = parseInt(getVal('refNo')) || 1;
+            setVal('refNo', (currentRef + 1).toString().padStart(2, '0'));
+
+            const pTo = parseInt(getVal('logbookPageTo')) || 0;
+            const pFrom = parseInt(getVal('logbookPageFrom')) || 0;
+            if (pTo > 0 && pFrom > 0) {
+                const diff = pTo - pFrom;
+                const newFrom = pTo + 1;
+                setVal('logbookPageFrom', newFrom);
+                setVal('logbookPageTo', newFrom + (diff > 0 ? diff : 17));
+            }
+
+            calculateBill();
+            saveFormStateForVehicle();
+            alert("अगले महीने का नया बिल (तारीख + KM) तैयार है!");
+        }
+
+        function saveCurrentBill() {
+            const data = getBillCalculations();
+            
+            if (editingBillId) {
+                const index = savedBills.findIndex(b => b.id === editingBillId);
+                if (index !== -1) {
+                    savedBills[index] = { ...data, id: editingBillId, savedAt: new Date().toLocaleString(), createdAt: savedBills[index].createdAt || Date.now() };
+                    syncBillToFirebase(savedBills[index]);
+                    alert('बिल सफलतापूर्वक अपडेट हो गया!');
+                }
+                editingBillId = null;
+                const alertEl = document.getElementById('editingAlert');
+                if(alertEl) alertEl.style.display = 'none';
+                const btn = document.getElementById('saveBillBtn');
+                if(btn) btn.innerHTML = `<i class="fas fa-cloud-arrow-up"></i> यह बिल सहेजें (Save Bill)`;
+            } else {
+                const newBill = { ...data, id: 'BILL-' + Date.now(), savedAt: new Date().toLocaleString(), createdAt: Date.now() };
+                savedBills.push(newBill);
+                syncBillToFirebase(newBill);
+                const vehicleShort = (data.vehicle?.vehicleNo || 'VEHICLE').split(',')[0];
+                alert(`${vehicleShort} (${data.vehicle?.ownerName || ''}) का बिल सेव हो गया!`);
+            }
+
+            localStorage.removeItem(`smart_bill_form_state_${activeVehicleId}`);
+            localStorage.setItem('app_saved_bills', JSON.stringify(savedBills));
+            renderHistoryFilterPills();
+            renderHistoryTable();
+            showTab('history-tab');
+        }
+
+        function renderHistoryFilterPills() {
+            const container = document.getElementById('historyFilterPills');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const allPill = document.createElement('div');
+            allPill.className = `filter-pill ${selectedFilterVehicleId === 'ALL' ? 'active' : ''}`;
+            allPill.innerHTML = `<i class="fas fa-border-all"></i> सभी गाड़ियाँ (${savedBills.length})`;
+            allPill.onclick = () => { selectedFilterVehicleId = 'ALL'; renderHistoryFilterPills(); renderHistoryTable(); };
+            container.appendChild(allPill);
+
+            vehicles.forEach(v => {
+                const count = savedBills.filter(b => b.vehicle && b.vehicle.id === v.id).length;
+                const pill = document.createElement('div');
+                pill.className = `filter-pill ${selectedFilterVehicleId === v.id ? 'active' : ''}`;
+                const shortNo = (v.vehicleNo || '').split(',')[0];
+                const ownerShort = (v.ownerName || '').split(' ')[0];
+                pill.innerHTML = `<i class="fas fa-truck"></i> <b>${shortNo}</b> (${ownerShort}) [${count}]`;
+                pill.onclick = () => { selectedFilterVehicleId = v.id; renderHistoryFilterPills(); renderHistoryTable(); };
+                container.appendChild(pill);
+            });
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('historyTableBody');
+            if (!tbody) return;
+            const searchTxt = getVal('historySearch').toLowerCase();
+            const savedCountTag = document.getElementById('savedBillsCount');
+            if(savedCountTag) savedCountTag.textContent = savedBills.length;
+            tbody.innerHTML = '';
+            selectedBillIds = [];
+            updateBulkToolbarVisibility();
+
+            let filteredBills = savedBills;
+            if (selectedFilterVehicleId !== 'ALL') {
+                filteredBills = savedBills.filter(b => b.vehicle && b.vehicle.id === selectedFilterVehicleId);
+            }
+
+            if (searchTxt) {
+                filteredBills = filteredBills.filter(b => 
+                    (b.billMonth || '').toLowerCase().includes(searchTxt) ||
+                    (b.billYear || '').toLowerCase().includes(searchTxt) ||
+                    (b.refNo || '').toLowerCase().includes(searchTxt) ||
+                    (b.vehicle?.vehicleNo || '').toLowerCase().includes(searchTxt) ||
+                    (b.vehicle?.ownerName || '').toLowerCase().includes(searchTxt)
+                );
+            }
+
+            if (filteredBills.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 25px; color: #94a3b8;">इस गाड़ी का कोई सेव किया गया बिल नहीं है।</td></tr>`;
+                return;
+            }
+
+            filteredBills.slice().reverse().forEach(b => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><input type="checkbox" class="bill-row-checkbox" value="${b.id}" onchange="toggleBillRowSelection('${b.id}', this.checked)"></td>
+                    <td><b style="color:var(--primary); font-size:13.5px;"><i class="fas fa-truck"></i> ${b.vehicle?.vehicleNo || 'N/A'}</b><br><small style="color:#64748b; font-weight:600;"><i class="fas fa-user"></i> ${b.vehicle?.ownerName || ''}</small></td>
+                    <td><span class="badge badge-purple">${b.billMonth} ${b.billYear}</span><br><small style="color:#94a3b8;">${b.savedAt}</small></td>
+                    <td><b>${b.refNo}</b></td>
+                    <td>${b.totalRun} KM</td>
+                    <td><b style="color:#10b981;">₹${(b.grandTotal || 0).toFixed(2)}</b></td>
+                    <td>
+                        <button class="btn btn-whatsapp btn-icon-sm" title="WhatsApp शेयर" onclick="shareSavedBillWhatsApp('${b.id}')"><i class="fab fa-whatsapp"></i></button>
+                        <button class="btn btn-primary btn-icon-sm" title="PDF ऑप्शन्स" onclick="openPdfModalForSavedBill('${b.id}')"><i class="fas fa-file-pdf"></i> PDF</button>
+                        <button class="btn btn-info btn-icon-sm" title="डायरेक्ट प्रिंट" onclick="printSavedBillDirect('${b.id}')"><i class="fas fa-print"></i></button>
+                        <button class="btn btn-warning btn-icon-sm" title="संशोधन करें" onclick="editBill('${b.id}')"><i class="fas fa-pen"></i></button>
+                        <button class="btn btn-danger btn-icon-sm" title="हटाएँ" onclick="deleteBill('${b.id}')"><i class="fas fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function toggleSelectAllBills(masterCheckbox) {
+            const checkboxes = document.querySelectorAll('.bill-row-checkbox');
+            selectedBillIds = [];
+            checkboxes.forEach(cb => {
+                cb.checked = masterCheckbox.checked;
+                if (cb.checked) selectedBillIds.push(cb.value);
+            });
+            updateBulkToolbarVisibility();
+        }
+
+        function toggleBillRowSelection(billId, isChecked) {
+            if (isChecked) {
+                if (!selectedBillIds.includes(billId)) selectedBillIds.push(billId);
+            } else {
+                selectedBillIds = selectedBillIds.filter(id => id !== billId);
+            }
+            updateBulkToolbarVisibility();
+        }
+
+        function updateBulkToolbarVisibility() {
+            const bulkToolbar = document.getElementById('bulkToolbar');
+            const countText = document.getElementById('selectedCountText');
+            if(!bulkToolbar) return;
+            if (selectedBillIds.length > 0) {
+                bulkToolbar.style.display = 'flex';
+                if(countText) countText.textContent = selectedBillIds.length;
+            } else {
+                bulkToolbar.style.display = 'none';
+            }
+        }
+
+        async function bulkDownloadPdf() {
+            if (selectedBillIds.length === 0) return;
+            const loader = document.getElementById('loader');
+            if(loader) loader.style.display = 'flex';
+
+            for (let i = 0; i < selectedBillIds.length; i++) {
+                const bill = savedBills.find(b => b.id === selectedBillIds[i]);
+                if (bill) await generateCombinedPdf(bill, 'ALL');
+            }
+
+            if(loader) loader.style.display = 'none';
+            alert(`${selectedBillIds.length} बिलों की PDF फाइलें डाउनलोड हो गई हैं!`);
+        }
+
+        function bulkPrintSelected() {
+            if (selectedBillIds.length === 0) return;
+            const container = document.getElementById('printableContainer');
+            let bulkHtml = '';
+
+            selectedBillIds.forEach(id => {
+                const bill = savedBills.find(b => b.id === id);
+                if (bill) {
+                    const pages = generateBillPagesHtml(bill);
+                    if (bill.includeCovering !== false) bulkHtml += `<div class="print-page">${pages.page4}</div>`;
+                    bulkHtml += `<div class="print-page">${pages.page1}</div>`;
+                    bulkHtml += `<div class="print-page">${pages.page2}</div>`;
+                    if (bill.vehicle?.gstEnabled && pages.page3) {
+                        bulkHtml += `<div class="print-page">${pages.page3}</div>`;
+                    }
+                    pages.driverSalarySlips.forEach(slipHtml => {
+                        bulkHtml += `<div class="print-page">${slipHtml}</div>`;
+                    });
+                }
+            });
+
+            container.innerHTML = bulkHtml;
+            window.print();
+        }
+
+        function exportHistoryToCsv() {
+            let filteredBills = savedBills;
+            if (selectedFilterVehicleId !== 'ALL') {
+                filteredBills = savedBills.filter(b => b.vehicle && b.vehicle.id === selectedFilterVehicleId);
+            }
+            if (filteredBills.length === 0) { alert("कोई बिल उपलब्ध नहीं है!"); return; }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Vehicle No,Owner Name,Bill Month,Year,Ref No,Opening KM,Closing KM,Total Run,Grand Total,Saved At\n";
+
+            filteredBills.forEach(b => {
+                csvContent += `"${b.vehicle?.vehicleNo || ''}","${b.vehicle?.ownerName || ''}","${b.billMonth || ''}","${b.billYear || ''}","${b.refNo || ''}","${b.openingKm || 0}","${b.closingKm || 0}","${b.totalRun || 0}","${b.grandTotal || 0}","${b.savedAt || ''}"\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Bills_Export_${selectedFilterVehicleId}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function editBill(billId) {
+            const bill = savedBills.find(b => b.id === billId);
+            if (!bill) return;
+
+            editingBillId = bill.id;
+            if (bill.vehicle?.id) {
+                activeVehicleId = bill.vehicle.id;
+                initVehicleSelector();
+            }
+
+            const chk = document.getElementById('includeCoveringLetter');
+            if(chk) chk.checked = bill.includeCovering !== false;
+
+            setVal('billMonth', bill.billMonth || 'MARCH');
+            setVal('billYear', bill.billYear || '2026');
+            setVal('refNo', bill.refNo || '');
+            setVal('billDate', bill.billDate || '');
+            setVal('orderNo', bill.orderNo || '');
+            setVal('orderDate', bill.orderDate || '');
+            setVal('uoNo', bill.uoNo || '');
+            setVal('uoDate', bill.uoDate || '');
+            setVal('receiverName', bill.receiverName || 'Assistant Engineer (Dn.)');
+            setVal('subDivisionName', bill.subDivisionName || 'उपसंभाग सक्ती (Dn.)');
+            setVal('coveringPeriodText', bill.coveringPeriodText || '');
+            setVal('itemDescription', bill.itemDescription || '');
+            
+            setVal('driver1Name', bill.driver1Name || '');
+            setVal('driver2Name', bill.driver2Name || '');
+            setVal('driver3Name', bill.driver3Name || '');
+            
+            setVal('salaryPayDate', bill.salaryPayDate || bill.billDate);
+            setVal('salaryPayMode', bill.salaryPayMode || 'CASH');
+
+            setVal('openingDate', bill.openingDate || '');
+            setVal('closingDate', bill.closingDate || '');
+            setVal('openingKm', bill.openingKm || 0);
+            setVal('closingKm', bill.closingKm || 0);
+            setVal('logbookVol', bill.logbookVol || '01');
+            setVal('logbookPageFrom', bill.logbookPageFrom || '01');
+            setVal('logbookPageTo', bill.logbookPageTo || '10');
+
+            calculateBill();
+            const alertEl = document.getElementById('editingAlert');
+            if(alertEl) alertEl.style.display = 'block';
+            const btn = document.getElementById('saveBillBtn');
+            if(btn) btn.innerHTML = `<i class="fas fa-sync"></i> बिल अपडेट करें (Update Bill)`;
+            showTab('form-tab');
+        }
+
+        function cancelEdit() {
+            editingBillId = null;
+            const alertEl = document.getElementById('editingAlert');
+            if(alertEl) alertEl.style.display = 'none';
+            const btn = document.getElementById('saveBillBtn');
+            if(btn) btn.innerHTML = `<i class="fas fa-cloud-arrow-up"></i> यह बिल सहेजें (Save Bill)`;
+        }
+
+        function deleteBill(billId) {
+            if (confirm("क्या आप वाकई इस बिल को डिलीट करना चाहते हैं?")) {
+                savedBills = savedBills.filter(b => b.id !== billId);
+                localStorage.setItem('app_saved_bills', JSON.stringify(savedBills));
+                deleteBillFromFirebase(billId);
+                renderHistoryFilterPills();
+                renderHistoryTable();
+            }
+        }
+
+        function saveVehicleConfig() {
+            const v = {
+                id: 'v_' + Date.now(),
+                ownerName: getVal('vOwnerName').toUpperCase(),
+                vehicleNo: getVal('vVehicleNo').toUpperCase(),
+                panNo: getVal('vPanNo').toUpperCase(),
+                gstin: getVal('vGstin').toUpperCase(),
+                extraRate: parseFloat(getVal('vExtraRate')) || 11.40,
+                monthlyCharges: parseFloat(getVal('vMonthlyCharges')) || 43800.00,
+                gstEnabled: getVal('vGstEnabled') === "true",
+                driverCount: parseInt(getVal('vDriverCount')) || 0,
+                ownerAddress: getVal('vOwnerAddress'),
+                toAddress: getVal('vToAddress'),
+                bankName: getVal('vBankName').toUpperCase(),
+                bankAccount: getVal('vBankAccount'),
+                ifscCode: getVal('vIfscCode').toUpperCase(),
+                branchName: getVal('vBranchName').toUpperCase()
+            };
+            vehicles.push(v);
+            localStorage.setItem('smart_bill_v12_pro', JSON.stringify(vehicles));
+            activeVehicleId = v.id;
+            localStorage.setItem('smart_bill_active_v_id', activeVehicleId);
+            selectedFilterVehicleId = v.id;
+            initVehicleSelector();
+            switchVehicle();
+            alert("नई गाड़ी सफलतापूर्वक जोड़ी गई!");
+            showTab('form-tab');
+        }
+
+        function generateSingleSalarySlipHtml(d, driverName) {
+            const idx = monthNames.indexOf(d.billMonth);
+            let prevM1 = idx >= 1 ? monthNames[idx - 1] : monthNames[11];
+            let prevM2 = idx >= 2 ? monthNames[idx - 2] : (idx === 1 ? monthNames[11] : monthNames[10]);
+
+            return `
+                <style>
+                    .s-table,.s-table th,.s-table td{border:1px solid #000;border-collapse:collapse;padding:5px;font-size:9.5pt;text-align:center}
+                    .s-table .left{text-align:left!important}
+                </style>
+                <div style="display:flex;flex-direction:column;min-height:260mm;">
+                    <div style="text-align:center;margin-bottom:15px;">
+                        <div style="border:2px solid #000;display:inline-block;padding:5px 25px;font-weight:800;font-size:16pt;">SALARY SLIP</div>
+                    </div>
+
+                    <div style="line-height:1.9;font-size:10.5pt;margin-bottom:15px;">
+                        <div style="display:flex;"><span style="width:160px;"><b>Contractor Name</b></span>: <b>${d.vehicle?.ownerName || ''}</b></div>
+                        <div style="display:flex;"><span style="width:160px;"><b>Employee Name</b></span>: <b>${driverName}</b></div>
+                        <div style="display:flex;"><span style="width:160px;"><b>Designation</b></span>: <b>DRIVER</b></div>
+                        <div style="display:flex;"><span style="width:160px;"><b>BILL PERIOD</b></span>: <b>${d.openingDate} TO ${d.closingDate}</b></div>
+                    </div>
+
+                    <h4 style="text-align:center;margin:10px 0 6px 0;border-bottom:1px solid #000;padding-bottom:4px;text-transform:uppercase;">SALARY PAYMENT DETAIL</h4>
+                    <table class="s-table" style="width:100%;">
+                        <thead>
+                            <tr style="background:#f2f2f2;">
+                                <th>MONTH</th>
+                                <th>DAILY WAGES<br>INCLUDING DA</th>
+                                <th>BONUS</th>
+                                <th>GROSS<br>SALARY</th>
+                                <th>DEDUCTION<br>(EPF+ESIC)</th>
+                                <th>NET SALARY<br>PAID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>${prevM2}</td>
+                                <td>11,810</td>
+                                <td>983</td>
+                                <td>12,793</td>
+                                <td>1,506</td>
+                                <td>11,287</td>
+                            </tr>
+                            <tr>
+                                <td>${prevM1}</td>
+                                <td>11,810</td>
+                                <td>983</td>
+                                <td>12,793</td>
+                                <td>1,506</td>
+                                <td>11,287</td>
+                            </tr>
+                            <tr style="font-weight:bold; background:#fff;">
+                                <td>${d.billMonth}</td>
+                                <td>11,810</td>
+                                <td>983</td>
+                                <td>12,793</td>
+                                <td>1,506</td>
+                                <td>11,287</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr style="font-weight:bold;border-top:2px solid #000;">
+                                <td colspan="5" style="text-align:right;padding-right:10px;">TOTAL NET SALARY</td>
+                                <td>33,861</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <h4 style="text-align:center;margin:20px 0 6px 0;border-bottom:1px solid #000;padding-bottom:4px;text-transform:uppercase;">PAYMENT INFORMATION (MONTH WISE)</h4>
+                    <table class="s-table" style="width:100%;">
+                        <thead>
+                            <tr style="background:#f2f2f2;">
+                                <th>MONTH</th>
+                                <th>PAYMENT MODE</th>
+                                <th>PAYMENT DATE</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>${prevM2}</td><td>${d.salaryPayMode}</td><td>${d.salaryPayDate}</td></tr>
+                            <tr><td>${prevM1}</td><td>${d.salaryPayMode}</td><td>${d.salaryPayDate}</td></tr>
+                            <tr><td><b>${d.billMonth}</b></td><td><b>${d.salaryPayMode}</b></td><td><b>${d.salaryPayDate}</b></td></tr>
+                        </tbody>
+                        <tfoot>
+                            <tr style="font-weight:bold;border-top:2px solid #000;">
+                                <td class="left">TOTAL NET PAID</td>
+                                <td colspan="2" class="left">
+                                    <div><b>33,861 /-</b></div>
+                                    <div style="font-size:9.5pt;font-style:italic;color:#333;">( IN WORDS: THIRTY THREE THOUSAND EIGHT HUNDRED AND SIXTY ONE RUPEES ONLY )</div>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div style="margin-top:auto;padding-top:40px;display:flex;justify-content:space-between;">
+                        <div style="width:200px;text-align:center;">
+                            <div style="border-top:1px solid #000;padding-top:6px;font-weight:bold;font-size:10pt;">Signature Of The Employee</div>
+                            <div style="font-size:9pt;font-style:italic;">( Received in Cash )</div>
+                        </div>
+                        <div style="width:200px;text-align:center;">
+                            <div style="border-top:1px solid #000;padding-top:6px;font-weight:bold;font-size:10pt;">Signature Of The Owner</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateBillPagesHtml(d) {
+            // PAGE 4: COVERING LETTER (EXACT SIGNATURE FORMAT MATCHING YOUR SCREENSHOT)
+            const page4 = `
+                <div style="font-size:12pt; line-height:1.8; font-family: 'Arial', 'Noto Sans Devanagari', sans-serif; padding: 5mm 0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-weight:bold;">
+                        <span>क्र/स.य.(वि)/सक्ती/................</span>
+                        <span>दिनांक:- ....................</span>
+                    </div>
+
+                    <div style="margin-top:35px; line-height:1.8; font-weight:bold;">
+                        प्रति,<br>
+                        कार्यपालन यंत्री (सं./स.) संभाग सक्ती,<br>
+                        छ.ग.राज्य वि.वि.कंपनी लिमिटेड सक्ती,
+                    </div>
+                    
+                    <div style="margin-top:30px; line-height:1.6;">
+                        <b>विषय :-</b> वाहन क्रमांक <b>${(d.vehicle?.vehicleNo || '').split(',')[0]}</b> देयक भुगतान बाबत।
+                    </div>
+                    
+                    <div style="margin-top:15px; line-height:1.6;">
+                        <b>संदर्भ :-</b> आपका आदेश क्रमांक <b>${d.orderNo}</b> Dt. <b>${d.orderDate}</b>
+                    </div>
+
+                    <div style="margin-top:35px; text-align:justify; line-height:2.2; text-indent:40px;">
+                        उपरोक्त विषयांतर्गत लेख है की <b>${d.vehicle?.ownerName || ''}</b> के द्वारा <b>${d.subDivisionName || 'उपसंभाग सक्ती (Dn.)'}</b> मे <b>${d.vehicle?.vehicleNo || ''}</b> बिजली सुधार एवम् मरम्मत हेतु लगाया है। जिसका माह <b>${d.coveringPeriodText || `${d.openingDate} से ${d.closingDate}`}</b> तक का बिल प्रस्तुत कर रहे है।
+                    </div>
+
+                    <div style="margin-top:25px; text-align:justify; line-height:2.0; text-indent:40px;">
+                        अतः आपसे निवेदन है की हमारे बिल की आगे की प्रक्रिया और भुगतान करने की कृपा करे।
+                    </div>
+
+                    <div style="margin-top:100px; display:flex; justify-content:flex-end;">
+                        <div style="text-align:center; font-weight:bold; line-height:1.5;">
+                            <div style="margin-bottom:50px;">....................................................</div>
+                            <div style="font-size:13pt;">सहायकयंत्री</div>
+                            <div style="font-size:12pt; margin-top:2px;">छ.ग.रा.वि.वि.क.लिमि. सक्ती</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const driverCount = d.vehicle?.driverCount !== undefined ? d.vehicle.driverCount : 3;
+            const additionalDriverCount = d.additionalDriverCount !== undefined ? d.additionalDriverCount : (driverCount > 0 ? Math.max(0, driverCount - 1) : 0);
+
+            let driverRowsHtml = '';
+            if (driverCount > 0) {
+                driverRowsHtml = `
+                    <tr><td style="border:1px solid #333; padding:4px;">Daily wages including variable D.A.</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.dailyWages.toFixed(2)}</td></tr>
+                    <tr><td style="border:1px solid #333; padding:4px;">EPF @ 13.00%</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.epfAmount.toFixed(2)}</td></tr>
+                    <tr><td style="border:1px solid #333; padding:4px;">E.S.I.C. @ 3.25%</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.esicAmount.toFixed(2)}</td></tr>
+                    <tr><td style="border:1px solid #333; padding:4px;">Bonus @ 8.33%</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.bonusAmount.toFixed(2)}</td></tr>
+                    <tr style="font-weight:bold; background:#f2f2f2;"><td style="border:1px solid #333; padding:4px;">Total(B)</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.totalB.toFixed(2)}</td></tr>
+                    <tr><td style="border:1px solid #333; padding:4px;">Rs. ${d.totalB.toFixed(2)}*${additionalDriverCount} Nos. Additional Driver Wages(B*${additionalDriverCount})</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.totalC.toFixed(2)}</td></tr>
+                    <tr style="font-weight:bold; background:#f2f2f2;"><td style="border:1px solid #333; padding:4px;">Total Amount(A+C)</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.totalAC.toFixed(2)}</td></tr>
+                `;
+            }
+
+            const page1 = `
+                <div style="font-size:16pt; font-weight:bold;">${d.vehicle?.ownerName || ''}</div>
+                <div><b>ADD.</b> - ${d.vehicle?.ownerAddress || ''}</div>
+                <div><b>PAN NO.</b> – ${d.vehicle?.panNo || ''}</div>
+                <div><b>GSTIN</b> – ${d.vehicle?.gstin || 'N/A'}</div>
+                <hr style="border:none; border-top:2px solid #000; margin:10px 0;">
+                <div style="display:flex; justify-content:space-between; font-weight:bold;">
+                    <span>BILL-MONTH – ${d.billMonth} (${d.billYear}) / REF. NO. – ${d.refNo}</span>
+                    <span>DATE – ${d.billDate}</span>
+                </div>
+                <div style="margin-top:15px;"><b>To,</b><br>${(d.vehicle?.toAddress || '').replace(/\n/g, '<br>')}</div>
+                <div style="margin-top:15px;">
+                    <div><b>Sub :-</b> Submission Bill of Vehicle no. <b>${d.vehicle?.vehicleNo || ''}</b></div>
+                    <div style="display:flex; justify-content:space-between; margin-top:5px;">
+                        <div><b>Ref :-</b> 1. Your Order No. <b>${d.orderNo}</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2. The SE (O&M)Circle janjgir's U.O. <b>${d.uoNo}</b></div>
+                        <div><b>Date – ${d.orderDate}</b><br><b>Date. - ${d.uoDate}</b></div>
+                    </div>
+                </div>
+                <h4 style="text-align:center; text-decoration:underline; margin:15px 0;">PARTICULARS</h4>
+                <table style="width:100%; border-collapse:collapse; font-size:10pt;">
+                    <tr><td style="border:1px solid #333; padding:4px;">Opening reading as on <b>${d.openingDate}</b></td><td style="border:1px solid #333; padding:4px; text-align:right;"><b>${d.openingKm} KM</b></td></tr>
+                    <tr><td style="border:1px solid #333; padding:4px;">Closing reading as on <b>${d.closingDate}</b></td><td style="border:1px solid #333; padding:4px; text-align:right;"><b>${d.closingKm} KM</b></td></tr>
+                    <tr><td style="border:1px solid #333; padding:4px;">Total Run covered during period</td><td style="border:1px solid #333; padding:4px; text-align:right;"><b>${d.totalRun} KM</b></td></tr>
+                    <tr><td style="border:1px solid #333; padding:4px;">Monthly charges for 1250 k.m. (Monthly)</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.monthlyCharges.toFixed(2)}</td></tr>
+                    <tr><td style="border:1px solid #333; padding:4px;">Extra Run <b>${d.extraRun}</b> k.m. * Rs. ${d.extraRate.toFixed(2)} Per k.m.</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.extraAmount.toFixed(2)}</td></tr>
+                    <tr style="font-weight:bold; background:#f2f2f2;"><td style="border:1px solid #333; padding:4px;">Total (A)</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.totalA.toFixed(2)}</td></tr>
+                    ${driverRowsHtml}
+                    ${d.vehicle?.gstEnabled ? `
+                    <tr><td style="border:1px solid #333; padding:4px;">CGST 9%</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.cgst.toFixed(2)}</td></tr>
+                    <tr><td style="border:1px solid #333; padding:4px;">SGST 9%</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.sgst.toFixed(2)}</td></tr>
+                    ` : ''}
+                    <tr style="font-weight:bold; background:#e0e0e0;"><td style="border:1px solid #333; padding:4px;">GRAND TOTAL</td><td style="border:1px solid #333; padding:4px; text-align:right;">${d.grandTotal.toFixed(2)}</td></tr>
+                </table>
+                <div style="margin-top:40px; text-align:right;">
+                    <b>Signature Of Owner</b><br><b>${d.vehicle?.ownerName || ''}</b>
+                </div>
+            `;
+
+            const page2 = `
+                <div style="text-align:center; padding-top:20mm;"><h2 style="text-decoration:underline;">CERTIFICATE</h2></div>
+                <div style="line-height:2.5; margin-top:30px; font-size:12pt;">
+                    <p>Certificate that the vehicle has been covered under minimum guarantee run <b>1250</b> Km (monthly) and actual run covered <b>${d.totalRun}</b> Km During the period from <b>${d.openingDate}</b> to <b>${d.closingDate}</b>. In the interest of company work.</p>
+                    <p>No any break down during the period .</p>
+                    <p>No any amount paid to vehicle owner .</p>
+                    <p>The payment of this bill has not been made previously.</p>
+                    <p>This bill entered in the log book vol. no.<b>${d.logbookVol}</b> . Page No. <b>${d.logbookPageFrom}</b> To <b>${d.logbookPageTo}</b></p>
+                </div>
+                <div style="margin-top:100px; display:flex; justify-content:space-between; text-align:center; font-weight:bold;">
+                    <div><div style="border-top:1px solid #000; padding-top:5px; width:180px;">JUNIOR ENGINEER</div><b>C.S.P.D.C.L. SAKTI</b></div>
+                    <div><div style="border-top:1px solid #000; padding-top:5px; width:180px;">ASSISTANT ENGINEER</div><b>C.S.P.D.C.L. SAKTI</b></div>
+                </div>
+            `;
+
+            let page3 = '';
+            if (d.vehicle?.gstEnabled) {
+                page3 = `
+                    <style>
+                        .p-table3, .p-table3 th, .p-table3 td { border:1px solid #333; border-collapse:collapse; padding:4px; font-size:9pt; text-align:center; }
+                        .p-table3 .left-align { text-align:left !important; }
+                    </style>
+                    <div style="flex-grow:1;">
+                        <div style="text-align:center; background:#e0e0e0; padding:4px; font-weight:bold; text-decoration:underline; border:1px solid black; font-size:11pt;">TAX INVOICE</div>
+                        
+                        <table class="p-table3" style="width:100%; margin-top:8px;">
+                            <tr>
+                                <td class="left-align" style="width:50%;">
+                                    <b>M/S ${d.vehicle?.ownerName || ''}</b><br>
+                                    <b>ADD.</b> – ${d.vehicle?.ownerAddress || ''}<br>
+                                    <b>GSTN</b> - ${d.vehicle?.gstin || ''}<br>
+                                    <b>Vendor No.</b> - ${d.vehicle?.vendorNo || '318806'} | <b>Mobile No.</b> - 9630565781
+                                </td>
+                                <td class="left-align" style="width:50%;">
+                                    <b>Invoice No.</b> : ${d.refNo}<br>
+                                    <b>Date</b> : ${d.billDate}<br>
+                                    <b>Order No.</b> : ${d.orderNo}<br>
+                                    <b>Date</b> : ${d.orderDate}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="left-align">
+                                    <b>Invoice to : R.A.O. CSPDCL RAIGARH</b><br>
+                                    <u><b>Detail of Receiver : (Billed To)</b></u><br>
+                                    <b>Name</b> : ${d.receiverName || 'Assistant Engineer (Dn.)'}<br>
+                                    <b>Address</b> : CSPDCL SAKTI<br>
+                                    <b>GSTN</b> : 22AADCC6047K1ZR<br>
+                                    <b>State</b> : Chhattisgarh, <b>Code</b> : 22
+                                </td>
+                                <td class="left-align">
+                                    <u><b>Detail of Consignee : (Shipped To)</b></u><br>
+                                    <b>Name</b> : Executive Engineer (O&M) Dn.<br>
+                                    <b>Address</b> : CSPDCL SAKTI<br>
+                                    <b>GSTN Of Buyer</b> : 22AADCC6047K1ZR<br>
+                                    <b>State</b> : Chhattisgarh, <b>Code</b> : 22
+                                </td>
+                            </tr>
+                        </table>
+
+                        <table class="p-table3" style="width:100%; margin-top:8px;">
+                            <thead>
+                                <tr style="background:#f2f2f2;">
+                                    <th>SN.</th>
+                                    <th>Description</th>
+                                    <th>HSN/SAC</th>
+                                    <th>Total bill Amount (without)</th>
+                                    <th>SGST (9%)</th>
+                                    <th>CGST (9%)</th>
+                                    <th>IGST</th>
+                                    <th>Total GST</th>
+                                    <th>Grand Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>01.</td>
+                                    <td class="left-align">${(d.itemDescription || `Order for Hiring of Vehicle\n(${d.vehicle?.vehicleNo || ''}) SAKTI TOWN\nUNDER E.E (O&M) CSPDCL SAKTI`).replace(/\n/g, '<br>')}</td>
+                                    <td>9985</td>
+                                    <td>${d.totalAC.toFixed(2)}</td>
+                                    <td>${d.cgst.toFixed(2)}</td>
+                                    <td>${d.sgst.toFixed(2)}</td>
+                                    <td>0.00</td>
+                                    <td>${(d.cgst + d.sgst).toFixed(2)}</td>
+                                    <td><b>${d.grandTotal.toFixed(2)}</b></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div style="margin-top:8px; font-size:9.5pt;">
+                            <b>Bill Period :- ${d.openingDate} to ${d.closingDate}</b>
+                        </div>
+
+                        <table class="p-table3" style="width:100%; margin-top:8px;">
+                            <tr>
+                                <td class="left-align" style="width:55%;"><b>Name of Firm:</b> M/S ${d.vehicle?.ownerName || ''}</td>
+                                <td class="left-align" style="width:25%;"><b>Total Basic Amount :-</b></td>
+                                <td style="text-align:right !important; width:20%;"><b>${d.totalAC.toFixed(2)}</b></td>
+                            </tr>
+                            <tr>
+                                <td class="left-align"><b>Name of Bank:</b> ${d.vehicle?.bankName || ''}</td>
+                                <td class="left-align"><b>SGST Amount :-</b></td>
+                                <td style="text-align:right !important;">${d.sgst.toFixed(2)}</td>
+                            </tr>
+                            <tr>
+                                <td class="left-align"><b>Bank Account No.:</b> ${d.vehicle?.bankAccount || ''}</td>
+                                <td class="left-align"><b>CGST Amount :-</b></td>
+                                <td style="text-align:right !important;">${d.cgst.toFixed(2)}</td>
+                            </tr>
+                            <tr>
+                                <td class="left-align"><b>Ifsc code:</b> ${d.vehicle?.ifscCode || ''}</td>
+                                <td class="left-align"><b>IGST Amount :-</b></td>
+                                <td style="text-align:right !important;">0.00</td>
+                            </tr>
+                            <tr>
+                                <td class="left-align"><b>Branch Name:</b> ${d.vehicle?.branchName || ''}</td>
+                                <td class="left-align"><b>Total GST Amount :-</b></td>
+                                <td style="text-align:right !important;">${(d.cgst + d.sgst).toFixed(2)}</td>
+                            </tr>
+                            <tr>
+                                <td class="left-align"><b>Remark:</b></td>
+                                <td class="left-align"><b>Grand Total :-</b></td>
+                                <td style="text-align:right !important;"><b>${d.grandTotal.toFixed(2)}</b></td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <div style="margin-top:40px; display:flex; justify-content:flex-end;">
+                        <div style="text-align:center;">
+                            <div style="padding: 20px 40px 0 40px; border-bottom: 1px solid #000; margin-bottom: 5px;"></div>
+                            <b>For M/s. ${d.vehicle?.ownerName || ''}</b><br>
+                            <span style="font-size:9pt;">Authorised Signatory</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const driverSalarySlips = [];
+            if (driverCount > 0) {
+                const driverNames = [
+                    d.driver1Name || 'SANJAY KUMAR YADAV',
+                    d.driver2Name || 'DIPESH KUMAR RATHORE',
+                    d.driver3Name || 'SHANTA KUMAR RATHORE'
+                ];
+
+                for (let i = 0; i < driverCount; i++) {
+                    driverSalarySlips.push(generateSingleSalarySlipHtml(d, driverNames[i]));
+                }
+            }
+
+            return { page4, page1, page2, page3, driverSalarySlips };
+        }
+
+        function renderPreviewPages() {
+            const d = getBillCalculations();
+            const pages = generateBillPagesHtml(d);
+            
+            const subNav = document.getElementById('previewSubTabNav');
+            const workbench = document.getElementById('previewWorkbenchContainer');
+            if (!subNav || !workbench) return;
+            subNav.innerHTML = '';
+            workbench.innerHTML = '';
+
+            const subTabList = [];
+            if (d.includeCovering !== false) {
+                subTabList.push({ id: 'p4', name: '1. हिंदी कवरिंग पत्र', html: pages.page4 });
+            }
+
+            subTabList.push(
+                { id: 'p1', name: `${subTabList.length + 1}. मुख्य बिल`, html: pages.page1 },
+                { id: 'p2', name: `${subTabList.length + 2}. प्रमाणपत्र`, html: pages.page2 }
+            );
+
+            if (d.vehicle?.gstEnabled) {
+                subTabList.push({ id: 'p3', name: `${subTabList.length + 1}. टैक्स इनवॉइस`, html: pages.page3 });
+            }
+
+            pages.driverSalarySlips.forEach((slipHtml, idx) => {
+                subTabList.push({
+                    id: `p_sal_${idx+1}`,
+                    name: `सैलरी स्लिप (${idx+1})`,
+                    html: slipHtml
+                });
+            });
+
+            if (!subTabList.some(tab => tab.id === activePreviewTabId)) {
+                activePreviewTabId = subTabList[0].id;
+            }
+
+            subTabList.forEach((tab) => {
+                const btn = document.createElement('button');
+                btn.className = `sub-tab-btn ${tab.id === activePreviewTabId ? 'active' : ''}`;
+                btn.textContent = tab.name;
+                btn.onclick = (e) => switchPreviewPage(tab.id, e.currentTarget);
+                subNav.appendChild(btn);
+
+                const wrap = document.createElement('div');
+                wrap.id = `preview_${tab.id}`;
+                wrap.className = 'a4-wrapper';
+                wrap.style.display = tab.id === activePreviewTabId ? 'block' : 'none';
+                wrap.innerHTML = `<div class="a4-content">${tab.html}</div>`;
+                workbench.appendChild(wrap);
+            });
+        }
+
+        function switchPreviewPage(targetId, btnElement) {
+            activePreviewTabId = targetId;
+            document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+            
+            if (btnElement) {
+                btnElement.classList.add('active');
+            } else {
+                const b = document.querySelector(`.sub-tab-btn[onclick*="${targetId}"]`);
+                if (b) b.classList.add('active');
+            }
+            
+            document.querySelectorAll('.preview-workbench .a4-wrapper').forEach(w => w.style.display = 'none');
+            const target = document.getElementById(`preview_${targetId}`);
+            if (target) target.style.display = 'block';
+        }
+
+        function printCurrentFormBill() {
+            const d = getBillCalculations();
+            triggerDirectPrint(d);
+        }
+
+        function printSavedBillDirect(billId) {
+            const bill = savedBills.find(b => b.id === billId);
+            if (bill) triggerDirectPrint(bill);
+        }
+
+        function triggerDirectPrint(d) {
+            const pages = generateBillPagesHtml(d);
+            const container = document.getElementById('printableContainer');
+            if(!container) return;
+            
+            let printHtml = '';
+            if (d.includeCovering !== false) printHtml += `<div class="print-page">${pages.page4}</div>`;
+            printHtml += `<div class="print-page">${pages.page1}</div>`;
+            printHtml += `<div class="print-page">${pages.page2}</div>`;
+
+            if (d.vehicle?.gstEnabled && pages.page3) {
+                printHtml += `<div class="print-page">${pages.page3}</div>`;
+            }
+            pages.driverSalarySlips.forEach(slipHtml => {
+                printHtml += `<div class="print-page">${slipHtml}</div>`;
+            });
+
+            container.innerHTML = printHtml;
+            window.print();
+        }
+
+        function openPdfModalCurrent() {
+            targetModalBillData = getBillCalculations();
+            document.getElementById('pdfOptionsModal').style.display = 'flex';
+        }
+
+        function openPdfModalForSavedBill(billId) {
+            const bill = savedBills.find(b => b.id === billId);
+            if (bill) {
+                targetModalBillData = bill;
+                document.getElementById('pdfOptionsModal').style.display = 'flex';
+            }
+        }
+
+        function closePdfModal() {
+            document.getElementById('pdfOptionsModal').style.display = 'none';
+            targetModalBillData = null;
+        }
+
+        async function executePdfDownloadMode(mode) {
+            const data = targetModalBillData || getBillCalculations();
+            closePdfModal();
+            await generateCombinedPdf(data, mode);
+        }
+
+        async function generateCombinedPdf(d, mode = 'ALL') {
+            const loader = document.getElementById('loader');
+            if(loader) loader.style.display = 'flex';
+            
+            try {
+                const pages = generateBillPagesHtml(d);
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+
+                const tempDiv = document.createElement('div');
+                tempDiv.style.position = 'fixed';
+                tempDiv.style.left = '-10000px';
+                tempDiv.style.top = '0';
+                tempDiv.style.width = '210mm';
+                tempDiv.style.background = '#ffffff';
+                document.body.appendChild(tempDiv);
+
+                let pageList = [];
+
+                if (mode === 'ALL') {
+                    if (d.includeCovering !== false) pageList.push(pages.page4);
+                    pageList.push(pages.page1, pages.page2);
+                    if (d.vehicle?.gstEnabled && pages.page3) pageList.push(pages.page3);
+                    pages.driverSalarySlips.forEach(slipHtml => pageList.push(slipHtml));
+                } else if (mode === 'BILL_SET') {
+                    pageList = [pages.page1, pages.page2];
+                    if (d.vehicle?.gstEnabled && pages.page3) pageList.push(pages.page3);
+                } else if (mode === 'COVERING_ONLY') {
+                    pageList = [pages.page4];
+                } else if (mode === 'SALARY_ONLY') {
+                    pageList = pages.driverSalarySlips;
+                }
+
+                for (let i = 0; i < pageList.length; i++) {
+                    tempDiv.innerHTML = `<div class="a4-content">${pageList[i]}</div>`;
+                    const canvas = await html2canvas(tempDiv.querySelector('.a4-content'), { scale: 2, useCORS: true });
+                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                    
+                    if (i > 0) pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+                }
+
+                document.body.removeChild(tempDiv);
+                const ownerClean = (d.vehicle?.ownerName || 'BILL').replace(/[^a-zA-Z0-9]/g, '_');
+                pdf.save(`Bill_${ownerClean}_${d.billMonth}_${d.refNo}.pdf`);
+            } catch(err) {
+                console.error("PDF Gen Error:", err);
+                alert("PDF जेनरेट करने में त्रुटि आई!");
+            } finally {
+                if(loader) loader.style.display = 'none';
+            }
+        }
+
+        function shareCurrentBillWhatsApp() {
+            const d = getBillCalculations();
+            triggerWhatsAppShare(d);
+        }
+
+        function shareSavedBillWhatsApp(billId) {
+            const bill = savedBills.find(b => b.id === billId);
+            if (bill) triggerWhatsAppShare(bill);
+        }
+
+        async function triggerWhatsAppShare(d) {
+            const loader = document.getElementById('loader');
+            if(loader) {
+                document.getElementById('loaderMsg').textContent = "WhatsApp शेयर के लिए PDF तैयार हो रहा है...";
+                loader.style.display = 'flex';
+            }
+
+            try {
+                const pages = generateBillPagesHtml(d);
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+
+                const tempDiv = document.createElement('div');
+                tempDiv.style.position = 'fixed';
+                tempDiv.style.left = '-10000px';
+                tempDiv.style.top = '0';
+                tempDiv.style.width = '210mm';
+                tempDiv.style.background = '#ffffff';
+                document.body.appendChild(tempDiv);
+
+                let pageList = [];
+                if (d.includeCovering !== false) pageList.push(pages.page4);
+                pageList.push(pages.page1, pages.page2);
+                if (d.vehicle?.gstEnabled && pages.page3) pageList.push(pages.page3);
+                pages.driverSalarySlips.forEach(slipHtml => pageList.push(slipHtml));
+
+                for (let i = 0; i < pageList.length; i++) {
+                    tempDiv.innerHTML = `<div class="a4-content">${pageList[i]}</div>`;
+                    const canvas = await html2canvas(tempDiv.querySelector('.a4-content'), { scale: 2, useCORS: true });
+                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                    if (i > 0) pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+                }
+                document.body.removeChild(tempDiv);
+
+                const ownerClean = (d.vehicle?.ownerName || 'BILL').replace(/[^a-zA-Z0-9]/g, '_');
+                const fileName = `Bill_${ownerClean}_${d.billMonth}_Ref${d.refNo}.pdf`;
+                const pdfBlob = pdf.output('blob');
+                const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+                if (loader) loader.style.display = 'none';
+
+                // Mobile Native Share API (Attaches PDF file directly into WhatsApp!)
+                if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                    await navigator.share({
+                        files: [pdfFile],
+                        title: `Bill - ${d.vehicle?.vehicleNo}`,
+                        text: `*CSPDCL VEHICLE BILL SUMMARY*\nगाड़ी: ${d.vehicle?.vehicleNo}\nमालिक: ${d.vehicle?.ownerName}\nमहीना: ${d.billMonth} ${d.billYear}\nकुल राशि: ₹${d.grandTotal.toFixed(2)}`
+                    });
+                } else {
+                    pdf.save(fileName);
+                    const text = `*CSPDCL VEHICLE BILL SUMMARY*\n` +
+                                 `-----------------------------\n` +
+                                 `*गाड़ी नंबर:* ${d.vehicle?.vehicleNo || ''}\n` +
+                                 `*मालिक:* ${d.vehicle?.ownerName || ''}\n` +
+                                 `*महीना:* ${d.billMonth} (${d.billYear})\n` +
+                                 `*ग्रैंड टोटल:* ₹${d.grandTotal.toFixed(2)}\n` +
+                                 `-----------------------------\n` +
+                                 `📄 *नोट:* PDF फ़ाइल आपके डिवाइस में डाउनलोड हो गई है, कृपया व्हाट्सएप चैट में अटैच करें।`;
+                    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+                    window.open(url, '_blank');
+                }
+            } catch (err) {
+                if (loader) loader.style.display = 'none';
+                console.error("WhatsApp Share Error:", err);
+                const text = `*CSPDCL VEHICLE BILL SUMMARY*\n` +
+                             `*गाड़ी नंबर:* ${d.vehicle?.vehicleNo || ''}\n` +
+                             `*मालिक:* ${d.vehicle?.ownerName || ''}\n` +
+                             `*महीना:* ${d.billMonth} (${d.billYear})\n` +
+                             `*ग्रैंड टोटल:* ₹${d.grandTotal.toFixed(2)}`;
+                window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+            }
+        }
+    </script>
+</body>
+</html>
+```

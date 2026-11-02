@@ -1,0 +1,382 @@
+package com.example.ui.screens.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.model.Bill
+import com.example.data.model.Vehicle
+import com.example.ui.components.MetricCard
+import com.example.ui.theme.*
+
+@Composable
+fun HomeScreen(
+    vehicles: List<Vehicle>,
+    bills: List<Bill>,
+    activeVehicleId: String,
+    onNavigateToCreateBill: () -> Unit,
+    onNavigateToHistory: () -> Unit,
+    onNavigateToVehicles: () -> Unit,
+    onOpenReports: () -> Unit,
+    onPreviewBill: (Bill) -> Unit,
+    onShareBill: (Bill) -> Unit,
+    onPrintBill: (Bill) -> Unit
+) {
+    val totalBilledAmount = bills.sumOf { it.grandTotal }
+    val latestBill = bills.firstOrNull()
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 90.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Welcome Card
+        item {
+            Surface(
+                color = DarkNavy,
+                shape = RoundedCornerShape(16.dp),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "डैशबोर्ड अवलोकन",
+                                color = Slate400,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "स्मार्ट बिलिंग कंट्रोल",
+                                color = PureWhite,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(PrimaryIndigo),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Assessment,
+                                contentDescription = null,
+                                tint = PureWhite,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "छत्तीसगढ़ स्टेट पावर डिस्ट्रीब्यूशन कंपनी लिमिटेड (CSPDCL) अधिकृत वाहन देयक गणना एवं अभिलेख प्रणाली।",
+                        color = Slate300,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
+                    )
+                }
+            }
+        }
+
+        // Summary Metric Cards Grid
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MetricCard(
+                        label = "कुल गाड़ियाँ",
+                        value = "${vehicles.size} एक्टिव",
+                        icon = Icons.Default.DirectionsCar,
+                        iconBgColor = PrimaryLight,
+                        iconColor = PrimaryIndigo,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetricCard(
+                        label = "सहेजे गए बिल",
+                        value = "${bills.size} बिल",
+                        icon = Icons.Default.Folder,
+                        iconBgColor = SkyInfoLight,
+                        iconColor = SkyInfo,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MetricCard(
+                        label = "कुल बिल राशि",
+                        value = "₹${String.format("%.0f", totalBilledAmount)}",
+                        icon = Icons.Default.AccountBalanceWallet,
+                        iconBgColor = EmeraldSuccessLight,
+                        iconColor = EmeraldSuccessDark,
+                        valueColor = EmeraldSuccessDark,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetricCard(
+                        label = "अंतिम बिल",
+                        value = latestBill?.refNo?.let { "Ref #$it" } ?: "N/A",
+                        icon = Icons.Default.ReceiptLong,
+                        iconBgColor = AmberWarningLight,
+                        iconColor = AmberWarning,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // Quick Action Buttons
+        item {
+            Text(
+                text = "त्वरित क्रियाएँ (Quick Actions)",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Slate800,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                QuickActionButton(
+                    title = "नया बिल",
+                    subtitle = "फॉर्म भरें",
+                    icon = Icons.Default.AddCircle,
+                    color = PrimaryIndigo,
+                    modifier = Modifier.weight(1f).testTag("quick_action_create_bill"),
+                    onClick = onNavigateToCreateBill
+                )
+                QuickActionButton(
+                    title = "बिल इतिहास",
+                    subtitle = "सहेजे गए बिल",
+                    icon = Icons.Default.History,
+                    color = SkyInfo,
+                    modifier = Modifier.weight(1f).testTag("quick_action_history"),
+                    onClick = onNavigateToHistory
+                )
+                QuickActionButton(
+                    title = "रिपोर्ट्स",
+                    subtitle = "वित्तीय विश्लेषण",
+                    icon = Icons.Default.Analytics,
+                    color = EmeraldSuccessDark,
+                    modifier = Modifier.weight(1f).testTag("quick_action_reports"),
+                    onClick = onOpenReports
+                )
+            }
+        }
+
+        // Recent Activity Header
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "हाल के बिल (Recent Activity)",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Slate800
+                )
+                if (bills.isNotEmpty()) {
+                    Text(
+                        text = "सभी देखें (${bills.size})",
+                        color = PrimaryIndigo,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { onNavigateToHistory() }
+                    )
+                }
+            }
+        }
+
+        if (bills.isEmpty()) {
+            item {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Slate200),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Default.ReceiptLong,
+                            contentDescription = null,
+                            tint = Slate400,
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "अभी तक कोई बिल सहेजा नहीं गया है",
+                            color = Slate600,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.5.sp
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = onNavigateToCreateBill,
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryIndigo),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("पहला बिल तैयार करें")
+                        }
+                    }
+                }
+            }
+        } else {
+            items(bills.take(4)) { bill ->
+                RecentBillCard(
+                    bill = bill,
+                    onPreview = { onPreviewBill(bill) },
+                    onShare = { onShareBill(bill) },
+                    onPrint = { onPrintBill(bill) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickActionButton(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Slate200),
+        shadowElevation = 1.dp,
+        modifier = modifier.clickable { onClick() }
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(color.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = title, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Slate800)
+            Text(text = subtitle, fontSize = 10.5.sp, color = Slate500)
+        }
+    }
+}
+
+@Composable
+private fun RecentBillCard(
+    bill: Bill,
+    onPreview: () -> Unit,
+    onShare: () -> Unit,
+    onPrint: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(14.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Slate200),
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = bill.vehicle.vehicleNo,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp,
+                        color = PrimaryIndigo
+                    )
+                    Text(
+                        text = "${bill.vehicle.ownerName} • ${bill.billMonth} ${bill.billYear}",
+                        fontSize = 11.5.sp,
+                        color = Slate600
+                    )
+                }
+                Surface(
+                    color = EmeraldSuccessLight,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "₹${String.format("%.2f", bill.grandTotal)}",
+                        color = EmeraldSuccessDark,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Ref: ${bill.refNo} | रन: ${bill.totalRun.toInt()} KM (${bill.openingKm.toInt()}-${bill.closingKm.toInt()})",
+                    fontSize = 11.sp,
+                    color = Slate500
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(onClick = onShare, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Default.Share, contentDescription = "Share", tint = WhatsAppGreen, modifier = Modifier.size(16.dp))
+                    }
+                    IconButton(onClick = onPrint, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Default.Print, contentDescription = "Print", tint = SkyInfo, modifier = Modifier.size(16.dp))
+                    }
+                    IconButton(onClick = onPreview, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Default.Visibility, contentDescription = "View", tint = PrimaryIndigo, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SMART BILL PRO",
+  "description": "Professional vehicle billing, invoice, salary calculation, and record management system for contractors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
