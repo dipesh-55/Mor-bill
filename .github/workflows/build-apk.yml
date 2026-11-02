@@ -1,49 +1,83 @@
-name: Build Smart Bill Pro Debug APK
+name: Build Smart Bill Pro APK
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "**" ]
+    tags: [ "v*" ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "**" ]
   workflow_dispatch:
     inputs:
       create_release:
         description: 'Create a GitHub Release with APK'
         required: false
-        default: 'false'
+        default: 'true'
         type: boolean
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
-    name: Build & Test Android APK
+  build-apk:
+    name: Build & Release Android APK
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: write
+
     steps:
-      - name: Checkout Code
+      - name: 1. Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: 2. Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-          cache: 'gradle'
 
-      - name: Setup Android SDK
+      - name: 3. Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Grant Execute Permission for Gradle Wrapper if exists
+      - name: 4. Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 5. Prepare Environment & Keystore (Fail-Proof)
         run: |
+          echo "Setting up necessary build files..."
+          
+          # 5a. Ensure .env file exists for Secrets plugin
+          if [ ! -f ".env" ] && [ -f ".env.example" ]; then
+            cp .env.example .env
+            echo "Copied .env from .env.example"
+          elif [ ! -f ".env" ]; then
+            touch .env
+            echo "Created empty .env"
+          fi
+
+          # 5b. Ensure debug.keystore exists from base64 or keytool
+          if [ ! -f "debug.keystore" ]; then
+            if [ -f "debug.keystore.base64" ]; then
+              base64 -d debug.keystore.base64 > debug.keystore || base64 -D debug.keystore.base64 > debug.keystore
+              echo "Decoded debug.keystore from debug.keystore.base64"
+            else
+              keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+              echo "Generated new debug.keystore via keytool"
+            fi
+          fi
+
+          # 5c. Ensure mock google-services.json if missing
+          if [ ! -f "app/google-services.json" ]; then
+            echo '{"project_info":{"project_number":"710923214463","project_id":"smartbillpro-bc979","storage_bucket":"smartbillpro-bc979.firebasestorage.app"},"client":[{"client_info":{"mobilesdk_app_id":"1:710923214463:android:9354da3fd664a456b7294a","android_client_info":{"package_name":"com.aistudio.smartbillpro.qzvlk"}},"oauth_client":[],"api_key":[{"current_key":""}],"services":{}}],"configuration_version":"1"}' > app/google-services.json
+            echo "Generated default google-services.json"
+          fi
+
+          # 5d. Make gradlew executable
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
           fi
 
-      - name: Verify Android Gradle Plugin Version
-        run: |
-          echo "Verifying AGP 9.1.1 configuration..."
-          grep 'agp = "9.1.1"' gradle/libs.versions.toml || echo "AGP version check"
-
-      - name: Run Unit Tests
+      - name: 6. Run Local Unit Tests
         run: |
           if [ -f "./gradlew" ]; then
             ./gradlew testDebugUnitTest --no-daemon --stacktrace
@@ -51,7 +85,7 @@ jobs:
             gradle testDebugUnitTest --no-daemon --stacktrace
           fi
 
-      - name: Assemble Debug APK
+      - name: 7. Build Debug APK
         run: |
           if [ -f "./gradlew" ]; then
             ./gradlew assembleDebug --no-daemon --stacktrace
@@ -59,36 +93,68 @@ jobs:
             gradle assembleDebug --no-daemon --stacktrace
           fi
 
-      - name: Locate and Verify APK
-        id: apk_location
+      - name: 8. Verify and Prepare APK Artifact
+        id: apk_prep
         run: |
-          APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
-          if [ -z "$APK_PATH" ]; then
-            echo "Error: Debug APK not found in app/build/outputs/apk/debug"
+          RAW_APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          if [ -z "$RAW_APK" ] || [ ! -f "$RAW_APK" ]; then
+            echo "::error::Build completed but APK not found in app/build/outputs/apk/debug!"
             exit 1
           fi
-          echo "APK generated at: $APK_PATH"
-          echo "apk_path=$APK_PATH" >> $GITHUB_OUTPUT
 
-      - name: Upload Debug APK as Artifact
+          OUTPUT_DIR="build-apk-output"
+          mkdir -p "$OUTPUT_DIR"
+          BRANDED_APK="$OUTPUT_DIR/SmartBillPro-debug.apk"
+          cp "$RAW_APK" "$BRANDED_APK"
+
+          SHA256=$(sha256sum "$BRANDED_APK" | awk '{print $1}')
+          APK_SIZE=$(ls -lh "$BRANDED_APK" | awk '{print $5}')
+          echo "apk_path=$BRANDED_APK" >> $GITHUB_OUTPUT
+          echo "apk_sha=$SHA256" >> $GITHUB_OUTPUT
+          echo "apk_size=$APK_SIZE" >> $GITHUB_OUTPUT
+
+          echo "=========================================="
+          echo "✅ APK BUILT SUCCESSFULLY!"
+          echo "Path: $BRANDED_APK"
+          echo "Size: $APK_SIZE"
+          echo "SHA256: $SHA256"
+          echo "=========================================="
+
+      - name: 9. Upload APK to GitHub Actions Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: smart-bill-pro-debug-apk
-          path: ${{ steps.apk_location.outputs.apk_path }}
-          retention-days: 14
+          name: SmartBillPro-debug-apk
+          path: ${{ steps.apk_prep.outputs.apk_path }}
+          retention-days: 30
+          if-no-files-found: error
 
-      - name: Create GitHub Release (Optional / Manual Trigger)
-        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.create_release == 'true' }}
-        uses: softprops/action-gh-release@v1
+      - name: 10. Publish GitHub Release (On Tag or Manual Trigger)
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.create_release == 'true') }}
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: "v1.0-${{ github.run_number }}"
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0-build{0}', github.run_number) }}
           name: "Smart Bill Pro v1.0 (Build #${{ github.run_number }})"
+          draft: false
+          prerelease: false
           body: |
-            ### SMART BILL PRO - Android Application Build
-            - Official CSPDCL Vehicle Billing System
-            - Native Jetpack Compose & Material 3
-            - Room Database & Firebase Cloud Synchronization
-            - 100% Fidelity A4 PDF Generation Engine
-          files: ${{ steps.apk_location.outputs.apk_path }}
+            ## 📱 SMART BILL PRO - Android Application APK
+
+            ### 🚀 Highlights:
+            - **100% Native Jetpack Compose & Material 3**
+            - **CSPDCL Utility Vehicles (Tata 407, Mahindra 207, Bolero)**
+            - **Automated Odometer, Extra KM & Driver Salary Calculations**
+            - **A4 PDF Document Engine (Hindi Covering Letter, Main Bill, Certificate, Tax Invoice & Driver Salary Slips)**
+            - **Room Database (Offline-First) + Firebase Cloud Sync**
+            - **Direct WhatsApp Sharing & System Print Framework**
+
+            ### 📦 Build Details:
+            - **APK Name:** `SmartBillPro-debug.apk`
+            - **Size:** `${{ steps.apk_prep.outputs.apk_size }}`
+            - **SHA256:** `${{ steps.apk_prep.outputs.apk_sha }}`
+            
+            ### 📲 How to Install:
+            1. Download `SmartBillPro-debug.apk` below directly to your phone.
+            2. Tap on the downloaded file and select **Install**.
+          files: ${{ steps.apk_prep.outputs.apk_path }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
