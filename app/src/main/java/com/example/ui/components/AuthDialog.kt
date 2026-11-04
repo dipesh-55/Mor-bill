@@ -30,6 +30,12 @@ fun AuthDialog(
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    var showRulesGuide by remember { mutableStateOf(false) }
+
+    if (showRulesGuide) {
+        FirebaseRulesHelpDialog(onDismiss = { showRulesGuide = false })
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -53,7 +59,7 @@ fun AuthDialog(
                         fontSize = 13.5.sp
                     )
                     Text(
-                        text = "आपका डेटा दुनिया में कहीं भी किसी भी डिवाइस पर ऑटो-सिंक हो रहा है।",
+                        text = "आपका डेटा दोनों मोबाइलों में ऑटो-सिंक होगा।",
                         fontSize = 12.sp,
                         color = Slate600
                     )
@@ -67,7 +73,14 @@ fun AuthDialog(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth().testTag("sync_now_dialog_btn")
                     ) {
-                        Text("अभी क्लाउड सिंक करें (Sync Now)", fontWeight = FontWeight.Bold)
+                        Text("अभी सिंक करें (Sync Now)", fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { showRulesGuide = true },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("rules_guide_btn")
+                    ) {
+                        Text("Firebase Rules गाइड (PERMISSION_DENIED ठीक करें)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = RoseDanger)
                     }
                     Button(
                         onClick = {
@@ -150,6 +163,14 @@ fun AuthDialog(
                         ) {
                             Text("नया खाता", fontWeight = FontWeight.Bold)
                         }
+                    }
+
+                    OutlinedButton(
+                        onClick = { showRulesGuide = true },
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                    ) {
+                        Text("Firebase Rules गाइड (नियम सेट करें)", fontSize = 11.sp, color = Slate700)
                     }
                 }
             }

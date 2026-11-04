@@ -205,7 +205,12 @@ object HtmlTemplateEngine {
 
         val toAddressFormatted = d.vehicle.toAddress.replace("\n", "<br>")
 
-        return """
+            val isMongraBai = d.vehicle.id == "v4" || 
+                              d.vehicle.vehicleNo.contains("7408") || 
+                              d.vehicle.ownerName.contains("MONGRA", ignoreCase = true)
+            val ownerSignatureName = if (isMongraBai) "MISS M. RATHORE" else d.vehicle.ownerName
+
+            return """
             <div style="font-size:16pt; font-weight:bold;">$mainBillHeaderTitle</div>
             <div><b>ADD.</b> - ${d.vehicle.ownerAddress}</div>
             <div><b>PAN NO.</b> – ${d.vehicle.panNo}</div>
@@ -235,8 +240,13 @@ object HtmlTemplateEngine {
                 $gstRowsHtml
                 <tr style="font-weight:bold; background:#e0e0e0;"><td style="border:1px solid #333; padding:4px;">GRAND TOTAL</td><td style="border:1px solid #333; padding:4px; text-align:right;">${String.format("%.2f", d.grandTotal)}</td></tr>
             </table>
-            <div style="margin-top:40px; text-align:right;">
-                <b>Signature Of Owner</b><br><b>${d.vehicle.ownerName}</b>
+            <!-- Ample vertical spacing (65px) so official stamp/seal and physical signature can be placed cleanly without touching borders -->
+            <div style="margin-top:70px; display:flex; justify-content:flex-end;">
+                <div style="text-align:center; min-width:230px;">
+                    <div style="height:55px;"></div>
+                    <div style="border-top:1px dashed #333; padding-top:6px; font-size:11pt;"><b>Signature Of Owner</b></div>
+                    <div style="font-size:11.5pt; font-weight:bold; margin-top:3px;">$ownerSignatureName</div>
+                </div>
             </div>
         """.trimIndent()
     }
@@ -392,6 +402,11 @@ object HtmlTemplateEngine {
         val prevM1 = if (idx >= 1) monthNames[idx - 1] else monthNames[11]
         val prevM2 = if (idx >= 2) monthNames[idx - 2] else (if (idx == 1) monthNames[11] else monthNames[10])
 
+        val isMongraBai = d.vehicle.id == "v4" || 
+                          d.vehicle.vehicleNo.contains("7408") || 
+                          d.vehicle.ownerName.contains("MONGRA", ignoreCase = true)
+        val ownerSigName = if (isMongraBai) "MISS M. RATHORE" else d.vehicle.ownerName
+
         val slips = mutableListOf<String>()
         for (i in 0 until minOf(count, driverNames.size)) {
             val driverName = driverNames[i]
@@ -479,13 +494,16 @@ object HtmlTemplateEngine {
                         </tfoot>
                     </table>
 
-                    <div style="margin-top:auto; padding-top:40px; display:flex; justify-content:space-between;">
+                    <div style="margin-top:auto; padding-top:60px; display:flex; justify-content:space-between;">
                         <div style="width:200px; text-align:center;">
+                            <div style="height:45px;"></div>
                             <div style="border-top:1px solid #000; padding-top:6px; font-weight:bold; font-size:10pt;">Signature Of The Employee</div>
                             <div style="font-size:9pt; font-style:italic;">( Received in Cash )</div>
                         </div>
-                        <div style="width:200px; text-align:center;">
+                        <div style="width:220px; text-align:center;">
+                            <div style="height:45px;"></div>
                             <div style="border-top:1px solid #000; padding-top:6px; font-weight:bold; font-size:10pt;">Signature Of The Owner</div>
+                            <div style="font-size:9.5pt; font-weight:bold; margin-top:2px;">$ownerSigName</div>
                         </div>
                     </div>
                 </div>

@@ -44,75 +44,90 @@ object AndroidPrintUtils {
     }
 
     /**
-     * Prepares and shares document file (HTML or print package) via Android FileProvider.
+     * Prepares and shares an authentic .pdf file via Android FileProvider.
      */
     fun sharePdfFile(activity: Activity, bill: Bill, type: PrintDocumentType) {
-        try {
-            val htmlContent = HtmlTemplateEngine.generateFullDocumentHtml(bill, type)
-            val cleanOwner = bill.vehicle.ownerName.replace(Regex("[^a-zA-Z0-9]"), "_")
-            val fileName = "Bill_${cleanOwner}_${bill.billMonth}_Ref${bill.refNo}.html"
-            val fileDir = File(activity.cacheDir, "bills_export")
-            if (!fileDir.exists()) fileDir.mkdirs()
-            val file = File(fileDir, fileName)
-            file.writeText(htmlContent, Charsets.UTF_8)
+        Toast.makeText(activity, "PDF तैयार हो रहा है...", Toast.LENGTH_SHORT).show()
+        PdfGenerator.generatePdfFile(
+            context = activity,
+            bill = bill,
+            documentType = type,
+            onComplete = { pdfFile ->
+                try {
+                    val uri: Uri = FileProvider.getUriForFile(
+                        activity,
+                        "${activity.packageName}.fileprovider",
+                        pdfFile
+                    )
 
-            val uri: Uri = FileProvider.getUriForFile(
-                activity,
-                "${activity.packageName}.fileprovider",
-                file
-            )
-
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                this.type = "text/html"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "CSPDCL Vehicle Bill - ${bill.vehicle.vehicleNo}")
-                putExtra(Intent.EXTRA_TEXT, getSummaryText(bill))
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        this.type = "application/pdf"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, "CSPDCL Vehicle Bill - ${bill.vehicle.vehicleNo} (${bill.billMonth})")
+                        putExtra(Intent.EXTRA_TEXT, getSummaryText(bill))
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    activity.startActivity(Intent.createChooser(shareIntent, "Share Bill PDF"))
+                } catch (e: Exception) {
+                    Toast.makeText(activity, "PDF शेयर करने में त्रुटि: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            },
+            onError = { err ->
+                Toast.makeText(activity, "PDF जनरेशन त्रुटि: ${err.message}", Toast.LENGTH_LONG).show()
             }
-            activity.startActivity(Intent.createChooser(shareIntent, "Share Bill Document"))
-        } catch (e: Exception) {
-            Toast.makeText(activity, "शेयर करने में त्रुटि: ${e.message}", Toast.LENGTH_LONG).show()
-        }
+        )
     }
 
     /**
-     * WhatsApp direct share with pre-formatted bill summary message and document.
+     * WhatsApp direct share with pre-formatted bill summary message and authentic PDF attachment.
      */
     fun shareViaWhatsApp(activity: Activity, bill: Bill, type: PrintDocumentType) {
         val summary = getSummaryText(bill)
-        try {
-            val htmlContent = HtmlTemplateEngine.generateFullDocumentHtml(bill, type)
-            val cleanOwner = bill.vehicle.ownerName.replace(Regex("[^a-zA-Z0-9]"), "_")
-            val fileName = "Bill_${cleanOwner}_${bill.billMonth}_Ref${bill.refNo}.html"
-            val fileDir = File(activity.cacheDir, "bills_export")
-            if (!fileDir.exists()) fileDir.mkdirs()
-            val file = File(fileDir, fileName)
-            file.writeText(htmlContent, Charsets.UTF_8)
+        Toast.makeText(activity, "WhatsApp PDF तैयार हो रहा है...", Toast.LENGTH_SHORT).show()
+        PdfGenerator.generatePdfFile(
+            context = activity,
+            bill = bill,
+            documentType = type,
+            onComplete = { pdfFile ->
+                try {
+                    val uri: Uri = FileProvider.getUriForFile(
+                        activity,
+                        "${activity.packageName}.fileprovider",
+                        pdfFile
+                    )
 
-            val uri: Uri = FileProvider.getUriForFile(
-                activity,
-                "${activity.packageName}.fileprovider",
-                file
-            )
-
-            val waIntent = Intent(Intent.ACTION_SEND).apply {
-                this.type = "text/html"
-                setPackage("com.whatsapp")
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_TEXT, summary)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val waIntent = Intent(Intent.ACTION_SEND).apply {
+                        this.type = "application/pdf"
+                        setPackage("com.whatsapp")
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_TEXT, summary)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    activity.startActivity(waIntent)
+                } catch (_: Exception) {
+                    // WhatsApp app fallback: open chooser or browser
+                    try {
+                        val uri: Uri = FileProvider.getUriForFile(
+                            activity,
+                            "${activity.packageName}.fileprovider",
+                            pdfFile
+                        )
+                        val fallbackIntent = Intent(Intent.ACTION_SEND).apply {
+                            this.type = "application/pdf"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            putExtra(Intent.EXTRA_TEXT, summary)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        activity.startActivity(Intent.createChooser(fallbackIntent, "Share PDF Document"))
+                    } catch (e: Exception) {
+                        Toast.makeText(activity, "WhatsApp खोलने में त्रुटि: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            onError = { err ->
+                Toast.makeText(activity, "PDF जनरेशन त्रुटि: ${err.message}", Toast.LENGTH_LONG).show()
             }
-            activity.startActivity(waIntent)
-        } catch (_: Exception) {
-            // WhatsApp app fallback to browser / standard share
-            try {
-                val encoded = URLEncoder.encode(summary, "UTF-8")
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?text=$encoded"))
-                activity.startActivity(intent)
-            } catch (e: Exception) {
-                Toast.makeText(activity, "WhatsApp खोलने में त्रुटि", Toast.LENGTH_SHORT).show()
-            }
-        }
+        )
     }
 
     fun getSummaryText(bill: Bill): String {

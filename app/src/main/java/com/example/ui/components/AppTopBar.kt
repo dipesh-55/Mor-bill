@@ -36,7 +36,9 @@ fun AppTopBar(
     onOpenAuthDialog: () -> Unit,
     onOpenReports: () -> Unit,
     isSyncing: Boolean = false,
-    onManualSync: () -> Unit = {}
+    onManualSync: () -> Unit = {},
+    currentLanguage: com.example.util.AppLanguage = com.example.util.AppLanguage.HINDI,
+    onToggleLanguage: () -> Unit = {}
 ) {
     var vehicleMenuExpanded by remember { mutableStateOf(false) }
     val activeVehicle = vehicles.find { it.id == activeVehicleId } ?: vehicles.firstOrNull()
@@ -94,11 +96,39 @@ fun AppTopBar(
                     }
                 }
 
-                // Auth status / profile button
+                // Actions strip: Language switcher + Auth status / profile button
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    // Language Switcher Chip (हिन्दी / English)
+                    Surface(
+                        color = Color(0xFF334155),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onToggleLanguage() }
+                            .testTag("language_toggle_btn")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = if (currentLanguage == com.example.util.AppLanguage.HINDI) "हिन्दी" else "EN",
+                                color = PureWhite,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = if (currentLanguage == com.example.util.AppLanguage.HINDI) "| EN" else "| हिं",
+                                color = Slate400,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+
                     if (userEmail != null) {
                         Surface(
                             color = Slate800,
@@ -148,7 +178,7 @@ fun AppTopBar(
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = userEmail?.split("@")?.firstOrNull() ?: "गेस्ट मोड",
+                                text = userEmail?.split("@")?.firstOrNull() ?: (if (currentLanguage == com.example.util.AppLanguage.HINDI) "गेस्ट मोड" else "Guest"),
                                 color = PureWhite,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,

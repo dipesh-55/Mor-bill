@@ -188,7 +188,11 @@ class FirebaseSyncManager(context: Context? = null) {
             Result.success(bill.copy(syncStatus = SyncStatus.SYNCED_SUCCESSFULLY))
         } catch (e: Exception) {
             Log.e(TAG, "Firestore sync failed for ${bill.id}", e)
-            Result.failure(e)
+            val msg = e.message ?: ""
+            val ex = if (msg.contains("PERMISSION_DENIED") || msg.contains("insufficient permissions")) {
+                Exception("PERMISSION_DENIED: Firebase Console में जाकर Firestore Database > Rules में 'allow read, write: if request.auth != null;' प्रकाशित करें (सेटिंग्स में गाइड देखें)।")
+            } else e
+            Result.failure(ex)
         } finally {
             _isSyncing.value = false
         }
@@ -219,7 +223,11 @@ class FirebaseSyncManager(context: Context? = null) {
             Result.success(list)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to download bills from cloud", e)
-            Result.failure(e)
+            val msg = e.message ?: ""
+            val ex = if (msg.contains("PERMISSION_DENIED") || msg.contains("insufficient permissions")) {
+                Exception("PERMISSION_DENIED: Firebase Console में जाकर Firestore Database > Rules में 'allow read, write: if request.auth != null;' प्रकाशित करें।")
+            } else e
+            Result.failure(ex)
         } finally {
             _isSyncing.value = false
         }

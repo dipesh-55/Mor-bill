@@ -24,6 +24,7 @@ import com.example.data.model.PrintDocumentType
 import com.example.pdf.AndroidPrintUtils
 import com.example.ui.components.AppTopBar
 import com.example.ui.components.AuthDialog
+import com.example.ui.components.FirebaseRulesHelpDialog
 import com.example.ui.components.PdfOptionsDialog
 import com.example.ui.navigation.Screen
 import com.example.ui.screens.form.CreateBillScreen
@@ -32,9 +33,13 @@ import com.example.ui.screens.home.HomeScreen
 import com.example.ui.screens.preview.PdfPreviewScreen
 import com.example.ui.screens.reports.ReportsScreen
 import com.example.ui.screens.settings.SettingsScreen
+import com.example.ui.screens.splash.CspdclSplashScreen
 import com.example.ui.screens.vehicles.VehicleManagementScreen
 import com.example.ui.theme.SmartBillProTheme
 import com.example.ui.viewmodel.BillingViewModel
+import com.example.util.AppLanguage
+import com.example.util.AppStrings
+import com.example.util.LanguageManager
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
@@ -48,127 +53,152 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        LanguageManager.initialize(applicationContext)
         FirebaseSyncManager.ensureFirebaseConfigured(applicationContext)
         enableEdgeToEdge()
 
         setContent {
             SmartBillProTheme {
-                val vehicles by viewModel.vehicles.collectAsStateWithLifecycle()
-                val bills by viewModel.bills.collectAsStateWithLifecycle()
-                val filteredBills by viewModel.filteredBills.collectAsStateWithLifecycle()
-                val activeVehicleId by viewModel.activeVehicleId.collectAsStateWithLifecycle()
-                val currentFormBill by viewModel.currentFormBill.collectAsStateWithLifecycle()
-                val editingBillId by viewModel.editingBillId.collectAsStateWithLifecycle()
-                val historyFilterVehicleId by viewModel.historyVehicleFilter.collectAsStateWithLifecycle()
-                val searchQuery by viewModel.historySearchQuery.collectAsStateWithLifecycle()
-                val selectedBillIds by viewModel.selectedBillIds.collectAsStateWithLifecycle()
-                val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
-                val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
-                val billingRates by viewModel.billingRates.collectAsStateWithLifecycle()
+                val currentLanguage by LanguageManager.currentLanguage.collectAsStateWithLifecycle()
+                var showSplashScreen by rememberSaveable { mutableStateOf(true) }
 
-                val initialRoute = remember { viewModel.getLastRoute() }
-                val initialShowReports = remember { viewModel.getShowReports() }
-
-                var currentTab by rememberSaveable(
-                    stateSaver = Saver(
-                        save = { it.route },
-                        restore = { Screen.fromRoute(it) }
-                    )
-                ) { mutableStateOf(Screen.fromRoute(initialRoute)) }
-
-                var showReportsScreen by rememberSaveable { mutableStateOf(initialShowReports) }
-                var previewTargetBill by remember { mutableStateOf<Bill?>(null) }
-                var showAuthDialog by remember { mutableStateOf(false) }
-                var targetPdfOptionsBill by remember { mutableStateOf<Bill?>(null) }
-
-                LaunchedEffect(currentTab, showReportsScreen) {
-                    viewModel.saveNavigationState(currentTab.route, showReportsScreen)
-                }
-
-                // Back handling
-                BackHandler(enabled = previewTargetBill != null || showReportsScreen || currentTab != Screen.Home) {
-                    if (previewTargetBill != null) {
-                        previewTargetBill = null
-                    } else if (showReportsScreen) {
-                        showReportsScreen = false
-                        viewModel.saveNavigationState(currentTab.route, false)
-                    } else if (currentTab != Screen.Home) {
-                        currentTab = Screen.Home
-                        viewModel.saveNavigationState(Screen.Home.route, false)
-                    }
-                }
-
-                if (previewTargetBill != null) {
-                    PdfPreviewScreen(
-                        bill = previewTargetBill!!,
-                        onBack = { previewTargetBill = null },
-                        onPrintDocument = { type ->
-                            AndroidPrintUtils.printDocument(this@MainActivity, previewTargetBill!!, type)
-                        },
-                        onShareWhatsApp = { type ->
-                            AndroidPrintUtils.shareViaWhatsApp(this@MainActivity, previewTargetBill!!, type)
-                        },
-                        onShareFile = { type ->
-                            AndroidPrintUtils.sharePdfFile(this@MainActivity, previewTargetBill!!, type)
-                        }
-                    )
-                } else if (showReportsScreen) {
-                    ReportsScreen(
-                        bills = bills,
-                        onBack = { showReportsScreen = false }
+                if (showSplashScreen) {
+                    CspdclSplashScreen(
+                        onFinished = { showSplashScreen = false }
                     )
                 } else {
-                    Scaffold(
-                        topBar = {
-                            AppTopBar(
-                                vehicles = vehicles,
-                                activeVehicleId = activeVehicleId,
-                                onVehicleSelected = { viewModel.switchActiveVehicle(it) },
-                                onRestoreDefaultVehicles = {
-                                    viewModel.restoreDefaultVehicles {
-                                        Toast.makeText(this@MainActivity, "4 गाड़ियाँ (5970, 7858, 7967, 7408) रिस्टोर हो गई हैं!", Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                                userEmail = currentUser?.email,
-                                onOpenAuthDialog = { showAuthDialog = true },
-                                onOpenReports = { showReportsScreen = true },
-                                isSyncing = isSyncing,
-                                onManualSync = {
-                                    viewModel.syncAllWithCloud { res ->
-                                        if (res.isSuccess) {
-                                            val (cloudCount, _) = res.getOrNull() ?: Pair(0, 0)
-                                            Toast.makeText(this@MainActivity, "क्लाउड से $cloudCount बिल सिंक हुए!", Toast.LENGTH_SHORT).show()
-                                        } else {
-                                            Toast.makeText(this@MainActivity, "सिंक त्रुटि: ${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                    val vehicles by viewModel.vehicles.collectAsStateWithLifecycle()
+                    val bills by viewModel.bills.collectAsStateWithLifecycle()
+                    val filteredBills by viewModel.filteredBills.collectAsStateWithLifecycle()
+                    val activeVehicleId by viewModel.activeVehicleId.collectAsStateWithLifecycle()
+                    val currentFormBill by viewModel.currentFormBill.collectAsStateWithLifecycle()
+                    val editingBillId by viewModel.editingBillId.collectAsStateWithLifecycle()
+                    val historyFilterVehicleId by viewModel.historyVehicleFilter.collectAsStateWithLifecycle()
+                    val searchQuery by viewModel.historySearchQuery.collectAsStateWithLifecycle()
+                    val selectedBillIds by viewModel.selectedBillIds.collectAsStateWithLifecycle()
+                    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+                    val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
+                    val billingRates by viewModel.billingRates.collectAsStateWithLifecycle()
+
+                    val initialRoute = remember { viewModel.getLastRoute() }
+                    val initialShowReports = remember { viewModel.getShowReports() }
+
+                    var currentTab by rememberSaveable(
+                        stateSaver = Saver(
+                            save = { it.route },
+                            restore = { Screen.fromRoute(it) }
+                        )
+                    ) { mutableStateOf(Screen.fromRoute(initialRoute)) }
+
+                    var showReportsScreen by rememberSaveable { mutableStateOf(initialShowReports) }
+                    var previewTargetBill by remember { mutableStateOf<Bill?>(null) }
+                    var showAuthDialog by remember { mutableStateOf(false) }
+                    var showFirebaseRulesGuide by remember { mutableStateOf(false) }
+                    var targetPdfOptionsBill by remember { mutableStateOf<Bill?>(null) }
+
+                    LaunchedEffect(currentTab, showReportsScreen) {
+                        viewModel.saveNavigationState(currentTab.route, showReportsScreen)
+                    }
+
+                    // Back handling
+                    BackHandler(enabled = previewTargetBill != null || showReportsScreen || currentTab != Screen.Home) {
+                        if (previewTargetBill != null) {
+                            previewTargetBill = null
+                        } else if (showReportsScreen) {
+                            showReportsScreen = false
+                            viewModel.saveNavigationState(currentTab.route, false)
+                        } else if (currentTab != Screen.Home) {
+                            currentTab = Screen.Home
+                            viewModel.saveNavigationState(Screen.Home.route, false)
+                        }
+                    }
+
+                    if (previewTargetBill != null) {
+                        PdfPreviewScreen(
+                            bill = previewTargetBill!!,
+                            onBack = { previewTargetBill = null },
+                            onPrintDocument = { type ->
+                                AndroidPrintUtils.printDocument(this@MainActivity, previewTargetBill!!, type)
+                            },
+                            onShareWhatsApp = { type ->
+                                AndroidPrintUtils.shareViaWhatsApp(this@MainActivity, previewTargetBill!!, type)
+                            },
+                            onShareFile = { type ->
+                                AndroidPrintUtils.sharePdfFile(this@MainActivity, previewTargetBill!!, type)
+                            }
+                        )
+                    } else if (showReportsScreen) {
+                        ReportsScreen(
+                            bills = bills,
+                            onBack = { showReportsScreen = false }
+                        )
+                    } else {
+                        Scaffold(
+                            topBar = {
+                                AppTopBar(
+                                    vehicles = vehicles,
+                                    activeVehicleId = activeVehicleId,
+                                    onVehicleSelected = { viewModel.switchActiveVehicle(it) },
+                                    onRestoreDefaultVehicles = {
+                                        viewModel.restoreDefaultVehicles {
+                                            Toast.makeText(this@MainActivity, "4 गाड़ियाँ (5970, 7858, 7967, 7408) रिस्टोर हो गई हैं!", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    userEmail = currentUser?.email,
+                                    onOpenAuthDialog = { showAuthDialog = true },
+                                    onOpenReports = { showReportsScreen = true },
+                                    isSyncing = isSyncing,
+                                    currentLanguage = currentLanguage,
+                                    onToggleLanguage = { LanguageManager.toggleLanguage() },
+                                    onManualSync = {
+                                        viewModel.syncAllWithCloud { res ->
+                                            if (res.isSuccess) {
+                                                val (cloudCount, _) = res.getOrNull() ?: Pair(0, 0)
+                                                Toast.makeText(this@MainActivity, "क्लाउड से $cloudCount बिल सिंक हुए!", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                val err = res.exceptionOrNull()?.message ?: ""
+                                                if (err.contains("PERMISSION_DENIED") || err.contains("insufficient permissions")) {
+                                                    showFirebaseRulesGuide = true
+                                                } else {
+                                                    Toast.makeText(this@MainActivity, "सिंक त्रुटि: $err", Toast.LENGTH_LONG).show()
+                                                }
+                                            }
                                         }
                                     }
-                                }
-                            )
-                        },
-                        bottomBar = {
-                            NavigationBar(
-                                modifier = Modifier
-                                    .windowInsetsPadding(WindowInsets.navigationBars)
-                                    .testTag("main_bottom_nav_bar")
-                            ) {
-                                Screen.bottomNavItems.forEach { screen ->
-                                    val isSelected = currentTab == screen
-                                    NavigationBarItem(
-                                        selected = isSelected,
-                                        onClick = { currentTab = screen },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (isSelected) screen.selectedIcon else screen.unselectedIcon,
-                                                contentDescription = screen.title
-                                            )
-                                        },
-                                        label = { Text(screen.title) },
-                                        modifier = Modifier.testTag("nav_tab_${screen.route}")
-                                    )
+                                )
+                            },
+                            bottomBar = {
+                                NavigationBar(
+                                    modifier = Modifier
+                                        .windowInsetsPadding(WindowInsets.navigationBars)
+                                        .testTag("main_bottom_nav_bar")
+                                ) {
+                                    Screen.bottomNavItems.forEach { screen ->
+                                        val isSelected = currentTab == screen
+                                        val navTitle = when (screen) {
+                                            Screen.Home -> AppStrings.tr("nav_home", currentLanguage)
+                                            Screen.CreateBill -> AppStrings.tr("nav_form", currentLanguage)
+                                            Screen.History -> AppStrings.tr("nav_history", currentLanguage)
+                                            Screen.Vehicles -> AppStrings.tr("nav_vehicles", currentLanguage)
+                                            Screen.Settings -> AppStrings.tr("nav_settings", currentLanguage)
+                                            else -> screen.title
+                                        }
+                                        NavigationBarItem(
+                                            selected = isSelected,
+                                            onClick = { currentTab = screen },
+                                            icon = {
+                                                Icon(
+                                                    imageVector = if (isSelected) screen.selectedIcon else screen.unselectedIcon,
+                                                    contentDescription = navTitle
+                                                )
+                                            },
+                                            label = { Text(navTitle) },
+                                            modifier = Modifier.testTag("nav_tab_${screen.route}")
+                                        )
+                                    }
                                 }
                             }
-                        }
-                    ) { innerPadding ->
+                        ) { innerPadding ->
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -385,9 +415,17 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 }
+
+                // Global Firebase Rules Help Dialog
+                if (showFirebaseRulesGuide) {
+                    FirebaseRulesHelpDialog(
+                        onDismiss = { showFirebaseRulesGuide = false }
+                    )
+                }
             }
         }
     }
+}
 
     private fun exportCsvFile(billsToExport: List<Bill>) {
         if (billsToExport.isEmpty()) {

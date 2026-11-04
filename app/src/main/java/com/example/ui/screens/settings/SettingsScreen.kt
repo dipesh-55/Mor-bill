@@ -67,6 +67,14 @@ fun SettingsScreen(
         mutableStateOf((currentSelectedVehicle?.driverCount ?: 3).toString())
     }
 
+    var showRulesGuideModal by remember { mutableStateOf(false) }
+
+    if (showRulesGuideModal) {
+        com.example.ui.components.FirebaseRulesHelpDialog(
+            onDismiss = { showRulesGuideModal = false }
+        )
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -383,7 +391,7 @@ fun SettingsScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Button(
                     onClick = onManualSync,
@@ -402,6 +410,73 @@ fun SettingsScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.5.sp
                     )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = { showRulesGuideModal = true },
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Security, contentDescription = null, tint = RoseDanger, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Firebase Rules गाइड (PERMISSION_DENIED ठीक करें)", color = RoseDanger, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                }
+            }
+        }
+
+        // SECTION: LANGUAGE SETTINGS (भाषा चयन)
+        item {
+            SettingsCard(title = "🌐 भाषा चयन (Language Settings)") {
+                Text(
+                    text = "एप्लिकेशन की भाषा चुनें / Select interface language:",
+                    fontSize = 11.5.sp,
+                    color = Slate600
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    val isHindi = com.example.util.LanguageManager.currentLanguage.collectAsState().value == com.example.util.AppLanguage.HINDI
+                    Surface(
+                        color = if (isHindi) PrimaryIndigo else Slate100,
+                        shape = RoundedCornerShape(10.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (isHindi) PrimaryDark else Slate300),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { com.example.util.LanguageManager.setLanguage(com.example.util.AppLanguage.HINDI) }
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
+                            Text(
+                                text = "🇮🇳 हिन्दी (Hindi)",
+                                color = if (isHindi) PureWhite else Slate800,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+
+                    Surface(
+                        color = if (!isHindi) PrimaryIndigo else Slate100,
+                        shape = RoundedCornerShape(10.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (!isHindi) PrimaryDark else Slate300),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { com.example.util.LanguageManager.setLanguage(com.example.util.AppLanguage.ENGLISH) }
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
+                            Text(
+                                text = "🇬🇧 English",
+                                color = if (!isHindi) PureWhite else Slate800,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
                 }
             }
         }
