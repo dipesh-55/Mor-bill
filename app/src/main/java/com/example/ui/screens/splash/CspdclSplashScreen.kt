@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -102,52 +103,44 @@ fun CspdclSplashScreen(
         label = "anim_sub"
     )
 
-    // Continuous electric glow & spark animations for the yellow thunderbolt
+    // Continuous electric crackle / lightning strike flicker
     val infiniteTransition = rememberInfiniteTransition(label = "thunder_pulse")
 
-    val thunderPulseScale by infiniteTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.22f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "thunder_pulse_scale"
-    )
-
-    val thunderGlowAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.40f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(350, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "thunder_glow_alpha"
-    )
-
-    val electricFlicker by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
+    // Rapid lightning crackle animation (sharp stroboscopic flashes like real lightning)
+    val lightningFlash by infiniteTransition.animateFloat(
+        initialValue = 0.2f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(120, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
+            animation = keyframes {
+                durationMillis = 650
+                0.80f at 0
+                0.15f at 60
+                1.00f at 100 // Sharp primary flash
+                0.35f at 140
+                0.95f at 180 // Second strike flash
+                0.10f at 240
+                0.75f at 300
+                0.90f at 500
+                0.20f at 650
+            },
+            repeatMode = RepeatMode.Restart
         ),
-        label = "electric_flicker"
+        label = "lightning_flash"
     )
 
-    // Vehicle driving across screen animation (from -180dp to 520dp)
-    val carAnim = remember { Animatable(-180f) }
+    // Vehicle driving across road directly under the badge
+    val carAnim = remember { Animatable(-120f) }
     LaunchedEffect(Unit) {
         carAnim.animateTo(
-            targetValue = 520f,
-            animationSpec = tween(durationMillis = 2800, easing = LinearOutSlowInEasing)
+            targetValue = 420f,
+            animationSpec = tween(durationMillis = 2700, easing = LinearOutSlowInEasing)
         )
     }
 
-    // Vehicle suspension bounce
+    // Vehicle bounce
     val carBounce by infiniteTransition.animateFloat(
         initialValue = 0f,
-        targetValue = 2.5f,
+        targetValue = 2.0f,
         animationSpec = infiniteRepeatable(
             animation = tween(120, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
@@ -169,35 +162,23 @@ fun CspdclSplashScreen(
             )
             .clickable { onFinished() }
     ) {
-        // Ambient background lightning glow circles
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x33FACC15), Color.Transparent),
-                    center = Offset(size.width * 0.5f, size.height * 0.45f),
-                    radius = size.width * 0.65f
-                )
-            )
-        }
-
-        // Center Branding: Animated C ⚡ PDCL Letters (White) + Yellow Electric Thunderbolt + Subtitle
+        // Center Branding Column: Letters C ⚡ PDCL + Vehicle Billing System + Vehicle Moving Just Below
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .offset(y = (-30).dp),
+                .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Sequential Letters Row: C (white) + ⚡ (yellow) + P (white) + D (white) + C (white) + L (white)
+            // Sequential Letters Row: C (white) + ⚡ (pure electric yellow, no circle) + P (white) + D (white) + C (white) + L (white)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                // 1. Letter 'C' (White)
+                // 1. Letter 'C' (Pure White)
                 Text(
                     text = "C",
-                    fontSize = 54.sp,
+                    fontSize = 56.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
                     modifier = Modifier
@@ -205,51 +186,59 @@ fun CspdclSplashScreen(
                         .alpha(animC1Scale.coerceIn(0f, 1f))
                 )
 
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(3.dp))
 
-                // 2. Electric Thunderbolt '⚡' (Bright Yellow with Glow)
+                // 2. Pure Electric Thunderbolt '⚡' (NO CIRCLE, Electric Yellow with Lightning Crackle)
                 Box(
                     modifier = Modifier
-                        .scale(animThunderScale * thunderPulseScale)
+                        .scale(animThunderScale)
                         .alpha(animThunderScale.coerceIn(0f, 1f))
-                        .padding(horizontal = 3.dp),
+                        .padding(horizontal = 2.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Electric glowing aura behind thunderbolt
-                    Canvas(modifier = Modifier.size(54.dp)) {
-                        drawCircle(
-                            color = Color(0xFFFFD700).copy(alpha = thunderGlowAlpha * 0.65f),
-                            radius = size.minDimension * 0.70f
-                        )
-                    }
-
-                    // Sharp Vector Electric Lightning Bolt in Vivid Electric Yellow
-                    Canvas(modifier = Modifier.size(38.dp, 52.dp)) {
+                    // Crisp Vector Lightning Bolt Path - NO CIRCLES OR HALOS
+                    Canvas(modifier = Modifier.size(36.dp, 56.dp)) {
                         val path = Path().apply {
-                            moveTo(size.width * 0.66f, 0f)
-                            lineTo(size.width * 0.12f, size.height * 0.52f)
-                            lineTo(size.width * 0.52f, size.height * 0.52f)
-                            lineTo(size.width * 0.28f, size.height)
-                            lineTo(size.width * 0.88f, size.height * 0.44f)
+                            // Classic electric lightning bolt geometry
+                            moveTo(size.width * 0.68f, 0f)
+                            lineTo(size.width * 0.08f, size.height * 0.52f)
+                            lineTo(size.width * 0.50f, size.height * 0.52f)
+                            lineTo(size.width * 0.24f, size.height)
+                            lineTo(size.width * 0.92f, size.height * 0.44f)
                             lineTo(size.width * 0.52f, size.height * 0.44f)
                             close()
                         }
-                        // Bright yellow/gold color with flicker
-                        val yellowShade = if (electricFlicker > 0.90f) Color(0xFFFFF066) else Color(0xFFFFD700)
+
+                        // Crackling lightning strike rendering
+                        val flashColor = if (lightningFlash > 0.85f) Color(0xFFFFFFFF) else Color(0xFFFFD700)
+                        val boltAlpha = (0.55f + lightningFlash * 0.45f).coerceIn(0.4f, 1f)
                         drawPath(
                             path = path,
-                            color = yellowShade,
+                            color = flashColor.copy(alpha = boltAlpha),
                             style = Fill
+                        )
+
+                        // Inner high-voltage core line for authentic lightning strike appearance
+                        val corePath = Path().apply {
+                            moveTo(size.width * 0.65f, size.height * 0.08f)
+                            lineTo(size.width * 0.20f, size.height * 0.50f)
+                            lineTo(size.width * 0.48f, size.height * 0.50f)
+                            lineTo(size.width * 0.32f, size.height * 0.88f)
+                        }
+                        drawPath(
+                            path = corePath,
+                            color = Color.White.copy(alpha = (lightningFlash * 0.9f).coerceIn(0f, 1f)),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5f)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(3.dp))
 
-                // 3. Letter 'P' (White)
+                // 3. Letter 'P' (Pure White)
                 Text(
                     text = "P",
-                    fontSize = 54.sp,
+                    fontSize = 56.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
                     modifier = Modifier
@@ -257,10 +246,10 @@ fun CspdclSplashScreen(
                         .alpha(animPScale.coerceIn(0f, 1f))
                 )
 
-                // 4. Letter 'D' (White)
+                // 4. Letter 'D' (Pure White)
                 Text(
                     text = "D",
-                    fontSize = 54.sp,
+                    fontSize = 56.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
                     modifier = Modifier
@@ -268,10 +257,10 @@ fun CspdclSplashScreen(
                         .alpha(animDScale.coerceIn(0f, 1f))
                 )
 
-                // 5. Letter 'C' (White)
+                // 5. Letter 'C' (Pure White)
                 Text(
                     text = "C",
-                    fontSize = 54.sp,
+                    fontSize = 56.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
                     modifier = Modifier
@@ -279,10 +268,10 @@ fun CspdclSplashScreen(
                         .alpha(animC2Scale.coerceIn(0f, 1f))
                 )
 
-                // 6. Letter 'L' (White)
+                // 6. Letter 'L' (Pure White)
                 Text(
                     text = "L",
-                    fontSize = 54.sp,
+                    fontSize = 56.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
                     modifier = Modifier
@@ -291,19 +280,19 @@ fun CspdclSplashScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Subtitle: ONLY "Vehicle Billing System" as requested
+            // Subtitle: ONLY "Vehicle Billing System"
             Surface(
-                color = Color(0xFF1E293B).copy(alpha = 0.9f),
+                color = Color(0xFF1E293B).copy(alpha = 0.95f),
                 shape = RoundedCornerShape(20.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.4f)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f)),
                 modifier = Modifier
                     .alpha(animSubtitleAlpha)
-                    .shadow(12.dp, RoundedCornerShape(20.dp), spotColor = Color(0xFF38BDF8))
+                    .shadow(10.dp, RoundedCornerShape(20.dp), spotColor = Color(0xFF38BDF8))
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -315,64 +304,68 @@ fun CspdclSplashScreen(
                     Text(
                         text = "Vehicle Billing System",
                         color = Color(0xFF38BDF8),
-                        fontSize = 13.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.5.sp,
                         textAlign = TextAlign.Center
                     )
                 }
             }
-        }
 
-        // BOTTOM: Animated Road and Vehicle (Pickup Truck / 407 / 207)
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(130.dp)
-        ) {
-            // Road Surface
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp)
-                    .align(Alignment.BottomCenter)
-            ) {
-                // Dark Asphalt Road
-                drawRect(
-                    color = Color(0xFF1E293B),
-                    topLeft = Offset.Zero,
-                    size = size
-                )
-                // Top white road curb line
-                drawLine(
-                    color = Color(0xFF475569),
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, 0f),
-                    strokeWidth = 2f
-                )
-                // Center yellow dashed lines
-                val dashWidth = 35f
-                val dashGap = 25f
-                var startX = 0f
-                while (startX < size.width) {
-                    drawLine(
-                        color = Color(0xFFFBBF24),
-                        start = Offset(startX, size.height * 0.5f),
-                        end = Offset(startX + dashWidth, size.height * 0.5f),
-                        strokeWidth = 3.5f
-                    )
-                    startX += dashWidth + dashGap
-                }
-            }
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // Animated Vehicle moving across the road
+            // USER REQUIREMENT: Animated Vehicle placed JUST BELOW "Vehicle Billing System"
             Box(
                 modifier = Modifier
-                    .offset(x = carAnim.value.dp, y = (carBounce - 12).dp)
-                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .height(78.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF0F172A).copy(alpha = 0.85f))
+                    .alpha(animSubtitleAlpha)
             ) {
-                UtilityPickupTruckGraphic()
+                // Road lane with asphalt markings
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .align(Alignment.BottomCenter)
+                ) {
+                    // Dark Asphalt
+                    drawRect(
+                        color = Color(0xFF1E293B),
+                        topLeft = Offset.Zero,
+                        size = size
+                    )
+                    // Road border line
+                    drawLine(
+                        color = Color(0xFF475569),
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width, 0f),
+                        strokeWidth = 1.5f
+                    )
+                    // Yellow dashed divider lines
+                    val dashWidth = 28f
+                    val dashGap = 20f
+                    var startX = 0f
+                    while (startX < size.width) {
+                        drawLine(
+                            color = Color(0xFFFBBF24),
+                            start = Offset(startX, size.height * 0.5f),
+                            end = Offset(startX + dashWidth, size.height * 0.5f),
+                            strokeWidth = 2.5f
+                        )
+                        startX += dashWidth + dashGap
+                    }
+                }
+
+                // Vehicle moving right across the road strip
+                Box(
+                    modifier = Modifier
+                        .offset(x = carAnim.value.dp, y = (carBounce + 4).dp)
+                        .align(Alignment.BottomStart)
+                ) {
+                    UtilityPickupTruckGraphic()
+                }
             }
         }
 
@@ -383,7 +376,7 @@ fun CspdclSplashScreen(
             fontSize = 10.5.sp,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp)
+                .padding(bottom = 16.dp)
         )
     }
 }
