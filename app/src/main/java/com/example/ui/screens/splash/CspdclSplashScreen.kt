@@ -2,18 +2,16 @@ package com.example.ui.screens.splash
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -23,14 +21,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -38,51 +32,115 @@ import kotlinx.coroutines.delay
 fun CspdclSplashScreen(
     onFinished: () -> Unit
 ) {
-    // Auto-dismiss after 2.8 seconds
+    // Auto-dismiss after 3.2 seconds or user tap
     LaunchedEffect(Unit) {
-        delay(2800)
+        delay(3200)
         onFinished()
     }
 
-    // Thunderbolt infinite pulsing animation
-    val infiniteTransition = rememberInfiniteTransition(label = "thunder_anim")
+    // Step-by-step letter appearance states:
+    // Order: C -> ⚡ (Thunderbolt) -> P -> D -> C -> L -> "VEHICLE BILLING SYSTEM"
+    var showC1 by remember { mutableStateOf(false) }
+    var showThunder by remember { mutableStateOf(false) }
+    var showP by remember { mutableStateOf(false) }
+    var showD by remember { mutableStateOf(false) }
+    var showC2 by remember { mutableStateOf(false) }
+    var showL by remember { mutableStateOf(false) }
+    var showSubtitle by remember { mutableStateOf(false) }
 
-    val thunderScale by infiniteTransition.animateFloat(
-        initialValue = 0.95f,
-        targetValue = 1.25f,
+    LaunchedEffect(Unit) {
+        delay(200)
+        showC1 = true
+        delay(300)
+        showThunder = true
+        delay(300)
+        showP = true
+        delay(250)
+        showD = true
+        delay(250)
+        showC2 = true
+        delay(250)
+        showL = true
+        delay(300)
+        showSubtitle = true
+    }
+
+    // Animated scales & alphas for each sequential character
+    val animC1Scale by animateFloatAsState(
+        targetValue = if (showC1) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "anim_c1"
+    )
+    val animThunderScale by animateFloatAsState(
+        targetValue = if (showThunder) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "anim_thunder"
+    )
+    val animPScale by animateFloatAsState(
+        targetValue = if (showP) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "anim_p"
+    )
+    val animDScale by animateFloatAsState(
+        targetValue = if (showD) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "anim_d"
+    )
+    val animC2Scale by animateFloatAsState(
+        targetValue = if (showC2) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "anim_c2"
+    )
+    val animLScale by animateFloatAsState(
+        targetValue = if (showL) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "anim_l"
+    )
+    val animSubtitleAlpha by animateFloatAsState(
+        targetValue = if (showSubtitle) 1f else 0f,
+        animationSpec = tween(durationMillis = 500, easing = LinearOutSlowInEasing),
+        label = "anim_sub"
+    )
+
+    // Continuous electric glow & spark animations for the yellow thunderbolt
+    val infiniteTransition = rememberInfiniteTransition(label = "thunder_pulse")
+
+    val thunderPulseScale by infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.22f,
         animationSpec = infiniteRepeatable(
             animation = tween(400, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "thunder_scale"
+        label = "thunder_pulse_scale"
     )
 
     val thunderGlowAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
+        initialValue = 0.40f,
         targetValue = 0.95f,
         animationSpec = infiniteRepeatable(
             animation = tween(350, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "thunder_glow"
+        label = "thunder_glow_alpha"
     )
 
-    val electricFlash by infiniteTransition.animateFloat(
-        initialValue = 0.7f,
+    val electricFlicker by infiniteTransition.animateFloat(
+        initialValue = 0.8f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(150, easing = LinearEasing),
+            animation = tween(120, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "flash"
+        label = "electric_flicker"
     )
 
-    // Vehicle driving across screen animation (from -180dp to 500dp)
+    // Vehicle driving across screen animation (from -180dp to 520dp)
     val carAnim = remember { Animatable(-180f) }
     LaunchedEffect(Unit) {
         carAnim.animateTo(
             targetValue = 520f,
-            animationSpec = tween(durationMillis = 2600, easing = LinearOutSlowInEasing)
+            animationSpec = tween(durationMillis = 2800, easing = LinearOutSlowInEasing)
         )
     }
 
@@ -103,180 +161,167 @@ fun CspdclSplashScreen(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF070B19),
+                        Color(0xFF060913),
                         Color(0xFF0F172A),
-                        Color(0xFF090D1A)
+                        Color(0xFF080D1A)
                     )
                 )
             )
             .clickable { onFinished() }
     ) {
-        // Subtle ambient electric background glows
+        // Ambient background lightning glow circles
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x333B82F6), Color.Transparent),
-                    center = Offset(size.width * 0.5f, size.height * 0.38f),
+                    colors = listOf(Color(0x33FACC15), Color.Transparent),
+                    center = Offset(size.width * 0.5f, size.height * 0.45f),
                     radius = size.width * 0.65f
-                )
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x33EF4444), Color.Transparent),
-                    center = Offset(size.width * 0.45f, size.height * 0.32f),
-                    radius = size.width * 0.35f
                 )
             )
         }
 
-        // Central Logo & Branding Content
+        // Center Branding: Animated C ⚡ PDCL Letters (White) + Yellow Electric Thunderbolt + Subtitle
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
-                .offset(y = (-40).dp),
+                .offset(y = (-30).dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Official CSPDCL Logo Container
-            Surface(
-                modifier = Modifier
-                    .size(110.dp)
-                    .shadow(16.dp, CircleShape, spotColor = Color(0xFFEF4444)),
-                shape = CircleShape,
-                color = PureWhite
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.cspdcl_logo),
-                        contentDescription = "CSPDCL Official Logo",
-                        modifier = Modifier
-                            .fillMaxSize(0.85f)
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Fit
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Animated Stylized C ⚡ PDCL Logo with Sparkling Thunderbolt
+            // Sequential Letters Row: C (white) + ⚡ (yellow) + P (white) + D (white) + C (white) + L (white)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
+                // 1. Letter 'C' (White)
                 Text(
                     text = "C",
-                    fontSize = 44.sp,
+                    fontSize = 54.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF1E3A8A), // CSPDCL Deep Blue
-                    letterSpacing = 1.sp
+                    color = Color.White,
+                    modifier = Modifier
+                        .scale(animC1Scale)
+                        .alpha(animC1Scale.coerceIn(0f, 1f))
                 )
 
-                // Animated Sparking Red Thunderbolt
+                Spacer(modifier = Modifier.width(4.dp))
+
+                // 2. Electric Thunderbolt '⚡' (Bright Yellow with Glow)
                 Box(
                     modifier = Modifier
-                        .padding(horizontal = 2.dp)
-                        .scale(thunderScale),
+                        .scale(animThunderScale * thunderPulseScale)
+                        .alpha(animThunderScale.coerceIn(0f, 1f))
+                        .padding(horizontal = 3.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     // Electric glowing aura behind thunderbolt
-                    Canvas(modifier = Modifier.size(46.dp)) {
+                    Canvas(modifier = Modifier.size(54.dp)) {
                         drawCircle(
-                            color = Color(0xFFFF1744).copy(alpha = thunderGlowAlpha * 0.6f),
-                            radius = size.minDimension * 0.65f
+                            color = Color(0xFFFFD700).copy(alpha = thunderGlowAlpha * 0.65f),
+                            radius = size.minDimension * 0.70f
                         )
                     }
 
-                    // Sharp Vector Electric Lightning Bolt
-                    Canvas(modifier = Modifier.size(34.dp, 44.dp)) {
+                    // Sharp Vector Electric Lightning Bolt in Vivid Electric Yellow
+                    Canvas(modifier = Modifier.size(38.dp, 52.dp)) {
                         val path = Path().apply {
-                            moveTo(size.width * 0.65f, 0f)
-                            lineTo(size.width * 0.15f, size.height * 0.52f)
-                            lineTo(size.width * 0.50f, size.height * 0.52f)
-                            lineTo(size.width * 0.30f, size.height)
-                            lineTo(size.width * 0.85f, size.height * 0.44f)
+                            moveTo(size.width * 0.66f, 0f)
+                            lineTo(size.width * 0.12f, size.height * 0.52f)
+                            lineTo(size.width * 0.52f, size.height * 0.52f)
+                            lineTo(size.width * 0.28f, size.height)
+                            lineTo(size.width * 0.88f, size.height * 0.44f)
                             lineTo(size.width * 0.52f, size.height * 0.44f)
                             close()
                         }
+                        // Bright yellow/gold color with flicker
+                        val yellowShade = if (electricFlicker > 0.90f) Color(0xFFFFF066) else Color(0xFFFFD700)
                         drawPath(
                             path = path,
-                            color = if (electricFlash > 0.85f) Color(0xFFFF5252) else Color(0xFFD50000),
+                            color = yellowShade,
                             style = Fill
                         )
                     }
                 }
 
+                Spacer(modifier = Modifier.width(4.dp))
+
+                // 3. Letter 'P' (White)
                 Text(
-                    text = "PDCL",
-                    fontSize = 44.sp,
+                    text = "P",
+                    fontSize = 54.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF1E3A8A), // CSPDCL Deep Blue
-                    letterSpacing = 2.sp
+                    color = Color.White,
+                    modifier = Modifier
+                        .scale(animPScale)
+                        .alpha(animPScale.coerceIn(0f, 1f))
+                )
+
+                // 4. Letter 'D' (White)
+                Text(
+                    text = "D",
+                    fontSize = 54.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White,
+                    modifier = Modifier
+                        .scale(animDScale)
+                        .alpha(animDScale.coerceIn(0f, 1f))
+                )
+
+                // 5. Letter 'C' (White)
+                Text(
+                    text = "C",
+                    fontSize = 54.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White,
+                    modifier = Modifier
+                        .scale(animC2Scale)
+                        .alpha(animC2Scale.coerceIn(0f, 1f))
+                )
+
+                // 6. Letter 'L' (White)
+                Text(
+                    text = "L",
+                    fontSize = 54.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White,
+                    modifier = Modifier
+                        .scale(animLScale)
+                        .alpha(animLScale.coerceIn(0f, 1f))
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Hindi Organization Title
-            Text(
-                text = "छत्तीसगढ़ स्टेट पावर डिस्ट्रीब्यूशन कंपनी लिमिटेड",
-                color = PureWhite,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                letterSpacing = 0.3.sp
-            )
-
-            // English Full Title
-            Text(
-                text = "CHHATTISGARH STATE POWER DISTRIBUTION CO. LTD.",
-                color = Slate400,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Vehicle Billing System Badge
+            // Subtitle: ONLY "Vehicle Billing System" as requested
             Surface(
-                color = Color(0xFF1E293B),
+                color = Color(0xFF1E293B).copy(alpha = 0.9f),
                 shape = RoundedCornerShape(20.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF334155)),
-                modifier = Modifier.shadow(8.dp, RoundedCornerShape(20.dp))
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.4f)),
+                modifier = Modifier
+                    .alpha(animSubtitleAlpha)
+                    .shadow(12.dp, RoundedCornerShape(20.dp), spotColor = Color(0xFF38BDF8))
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(8.dp)
-                            .background(Color(0xFF10B981), CircleShape)
+                            .size(7.dp)
+                            .background(Color(0xFFFFD700), RoundedCornerShape(4.dp))
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "VEHICLE BILLING SYSTEM",
+                        text = "Vehicle Billing System",
                         color = Color(0xFF38BDF8),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.5.sp,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "संभाग सक्ती (Dn.) • स्मार्ट बिल प्रो",
-                color = Slate500,
-                fontSize = 11.sp
-            )
         }
 
         // BOTTOM: Animated Road and Vehicle (Pickup Truck / 407 / 207)
@@ -333,7 +378,7 @@ fun CspdclSplashScreen(
 
         // Bottom Tap to Skip Hint
         Text(
-            text = "लोड हो रहा है... (आगे बढ़ने के लिए टैप करें)",
+            text = "लोड हो रहा है... (टैप करें)",
             color = Slate600,
             fontSize = 10.5.sp,
             modifier = Modifier
@@ -344,7 +389,7 @@ fun CspdclSplashScreen(
 }
 
 /**
- * Draws a stylized CSPDCL utility electric service pickup truck (Mahindra 207 / TATA 407)
+ * Stylized CSPDCL utility electric service pickup truck (Mahindra 207 / TATA 407)
  * complete with ladder rack, headlight beam, and spinning wheel hubs.
  */
 @Composable
@@ -367,7 +412,7 @@ private fun UtilityPickupTruckGraphic() {
             )
         )
 
-        // Vehicle Cabin & Bed Body (Utility White/Cream with Blue Stripe)
+        // Vehicle Cabin & Bed Body (Utility White with Blue Stripe)
         val bodyPath = Path().apply {
             // Front bumper & hood
             moveTo(w * 0.95f, h * 0.72f)

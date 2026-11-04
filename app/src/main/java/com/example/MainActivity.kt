@@ -24,6 +24,7 @@ import com.example.data.model.PrintDocumentType
 import com.example.pdf.AndroidPrintUtils
 import com.example.ui.components.AppTopBar
 import com.example.ui.components.AuthDialog
+import com.example.ui.components.FastVehicleSaveOverlay
 import com.example.ui.components.FirebaseRulesHelpDialog
 import com.example.ui.components.PdfOptionsDialog
 import com.example.ui.navigation.Screen
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
                     var showAuthDialog by remember { mutableStateOf(false) }
                     var showFirebaseRulesGuide by remember { mutableStateOf(false) }
                     var targetPdfOptionsBill by remember { mutableStateOf<Bill?>(null) }
+                    var savingVehicleAnimInfo by remember { mutableStateOf<String?>(null) }
 
                     LaunchedEffect(currentTab, showReportsScreen) {
                         viewModel.saveNavigationState(currentTab.route, showReportsScreen)
@@ -236,9 +238,10 @@ class MainActivity : ComponentActivity() {
                                             Toast.makeText(this@MainActivity, "अगले महीने का नया बिल (तारीख + KM) तैयार है!", Toast.LENGTH_SHORT).show()
                                         },
                                         onSaveBill = {
-                                            viewModel.saveCurrentBill { msg ->
-                                                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
-                                                currentTab = Screen.History
+                                            val shortVehicle = currentFormBill.vehicle.vehicleNo.split(",").firstOrNull() ?: currentFormBill.vehicle.vehicleNo
+                                            val info = "$shortVehicle • ${currentFormBill.billMonth} ${currentFormBill.billYear}"
+                                            viewModel.saveCurrentBill { _ ->
+                                                savingVehicleAnimInfo = info
                                             }
                                         },
                                         onCancelEdit = {
@@ -420,6 +423,17 @@ class MainActivity : ComponentActivity() {
                 if (showFirebaseRulesGuide) {
                     FirebaseRulesHelpDialog(
                         onDismiss = { showFirebaseRulesGuide = false }
+                    )
+                }
+
+                // Global Speed Vehicle Animation on Bill Save
+                if (savingVehicleAnimInfo != null) {
+                    FastVehicleSaveOverlay(
+                        vehicleInfoText = savingVehicleAnimInfo!!,
+                        onFinished = {
+                            savingVehicleAnimInfo = null
+                            currentTab = Screen.History
+                        }
                     )
                 }
             }
