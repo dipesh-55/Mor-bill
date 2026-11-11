@@ -53,7 +53,7 @@ fun PdfOptionsDialog(
                 ) {
                     Icon(Icons.Default.ReceiptLong, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("1. संपूर्ण पैकेज (सभी पन्ने)", fontWeight = FontWeight.Bold)
+                    Text("1. संपूर्ण बिल पैकेज (कवरिंग + बिल + प्रमाणपत्र)", fontWeight = FontWeight.Bold)
                 }
 
                 // 2. BILL_SET
@@ -65,7 +65,7 @@ fun PdfOptionsDialog(
                 ) {
                     Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("2. केवल बिल सेट (Bill+Cert+TaxInv)", fontWeight = FontWeight.Bold)
+                    Text("2. केवल बिल सेट (Bill + Certificate + TaxInv)", fontWeight = FontWeight.Bold)
                 }
 
                 // 3. COVERING_ONLY
@@ -78,18 +78,6 @@ fun PdfOptionsDialog(
                     Icon(Icons.Default.Mail, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("3. केवल हिंदी कवरिंग पत्र", fontWeight = FontWeight.Bold)
-                }
-
-                // 4. SALARY_ONLY
-                Button(
-                    onClick = { onSelectOption(PrintDocumentType.SALARY_ONLY) },
-                    colors = ButtonDefaults.buttonColors(containerColor = AmberWarning),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("pdf_opt_salary")
-                ) {
-                    Icon(Icons.Default.People, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("4. केवल ड्राइवर सैलरी स्लिप्स", fontWeight = FontWeight.Bold)
                 }
             }
         },

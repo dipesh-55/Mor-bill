@@ -4,8 +4,11 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.print.PrintAttributes
 import android.print.PrintManager
+import android.view.View
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -23,8 +26,18 @@ object AndroidPrintUtils {
      */
     fun printDocument(activity: Activity, bill: Bill, type: PrintDocumentType) {
         val htmlContent = HtmlTemplateEngine.generateFullDocumentHtml(bill, type)
-        val webView = WebView(activity)
+        val webView = WebView(activity).apply {
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                settings.safeBrowsingEnabled = false
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                view?.destroy()
+                return true
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 val printManager = activity.getSystemService(Context.PRINT_SERVICE) as? PrintManager

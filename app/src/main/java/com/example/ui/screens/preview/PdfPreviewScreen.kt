@@ -1,7 +1,12 @@
 package com.example.ui.screens.preview
 
 import android.annotation.SuppressLint
+import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -62,9 +67,6 @@ fun PdfPreviewScreen(
             list.add(PreviewTabItem("tax_invoice", "$taxIndex. टैक्स इनवॉइस", pages.taxInvoiceHtml))
         }
 
-        pages.driverSalarySlipsHtml.forEachIndexed { index, slipHtml ->
-            list.add(PreviewTabItem("slip_$index", "सैलरी स्लिप (${index + 1})", slipHtml))
-        }
         list
     }
 
@@ -231,21 +233,49 @@ fun PdfPreviewScreen(
                     AndroidView(
                         factory = { ctx ->
                             WebView(ctx).apply {
+                                // Software rendering prevents emulator SwiftShader/GPU renderer crashes (code -1)
+                                setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    settings.safeBrowsingEnabled = false
+                                }
                                 settings.javaScriptEnabled = false
                                 settings.loadWithOverviewMode = true
                                 settings.useWideViewPort = true
                                 settings.builtInZoomControls = true
                                 settings.displayZoomControls = false
+
+                                // CRITICAL: onRenderProcessGone returning true prevents app crash if chromium renderer exits!
+                                webViewClient = object : WebViewClient() {
+                                    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                                        android.util.Log.e("PdfPreviewScreen", "WebView renderer process gone (crash/termination handled safely).")
+                                        view?.let { wv ->
+                                            (wv.parent as? ViewGroup)?.removeView(wv)
+                                            wv.destroy()
+                                        }
+                                        return true // Prevents killing the entire host application process!
+                                    }
+                                }
                             }
                         },
                         update = { webView ->
-                            webView.loadDataWithBaseURL(
-                                "file:///android_asset/",
-                                htmlWrapper,
-                                "text/html",
-                                "UTF-8",
-                                null
-                            )
+                            // Only reload if the HTML content has actually changed to prevent continuous renderer thrashing
+                            if (webView.tag != htmlWrapper) {
+                                webView.tag = htmlWrapper
+                                webView.loadDataWithBaseURL(
+                                    "file:///android_asset/",
+                                    htmlWrapper,
+                                    "text/html",
+                                    "UTF-8",
+                                    null
+                                )
+                            }
+                        },
+                        onRelease = { webView ->
+                            try {
+                                (webView.parent as? ViewGroup)?.removeView(webView)
+                                webView.stopLoading()
+                                webView.destroy()
+                            } catch (_: Exception) {}
                         },
                         modifier = Modifier.fillMaxSize()
                     )

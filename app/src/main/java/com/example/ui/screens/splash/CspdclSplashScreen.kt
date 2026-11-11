@@ -128,14 +128,16 @@ fun CspdclSplashScreen(
         label = "lightning_flash"
     )
 
-    // Vehicle driving across road directly under the badge
-    val carAnim = remember { Animatable(-120f) }
-    LaunchedEffect(Unit) {
-        carAnim.animateTo(
-            targetValue = 420f,
-            animationSpec = tween(durationMillis = 2700, easing = LinearOutSlowInEasing)
-        )
-    }
+    // Vehicle driving across road directly under the badge - starts immediately and loops smoothly
+    val carDriveX by infiniteTransition.animateFloat(
+        initialValue = -140f,
+        targetValue = 440f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "car_drive_x"
+    )
 
     // Vehicle bounce
     val carBounce by infiniteTransition.animateFloat(
@@ -314,37 +316,37 @@ fun CspdclSplashScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // USER REQUIREMENT: Animated Vehicle placed JUST BELOW "Vehicle Billing System"
+            // USER REQUIREMENT: Animated Vehicle placed JUST BELOW "Vehicle Billing System" - visible immediately
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(78.dp)
+                    .height(80.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF0F172A).copy(alpha = 0.85f))
-                    .alpha(animSubtitleAlpha)
+                    .background(Color(0xFF0F172A).copy(alpha = 0.95f))
+                    .shadow(8.dp, RoundedCornerShape(12.dp), spotColor = Color(0xFF38BDF8))
             ) {
                 // Road lane with asphalt markings
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(34.dp)
+                        .height(36.dp)
                         .align(Alignment.BottomCenter)
                 ) {
-                    // Dark Asphalt
+                    // Dark Asphalt Road
                     drawRect(
                         color = Color(0xFF1E293B),
                         topLeft = Offset.Zero,
                         size = size
                     )
-                    // Road border line
+                    // Road top curb line
                     drawLine(
                         color = Color(0xFF475569),
                         start = Offset(0f, 0f),
                         end = Offset(size.width, 0f),
-                        strokeWidth = 1.5f
+                        strokeWidth = 2f
                     )
-                    // Yellow dashed divider lines
-                    val dashWidth = 28f
+                    // Yellow dashed center divider lines
+                    val dashWidth = 30f
                     val dashGap = 20f
                     var startX = 0f
                     while (startX < size.width) {
@@ -352,16 +354,16 @@ fun CspdclSplashScreen(
                             color = Color(0xFFFBBF24),
                             start = Offset(startX, size.height * 0.5f),
                             end = Offset(startX + dashWidth, size.height * 0.5f),
-                            strokeWidth = 2.5f
+                            strokeWidth = 3f
                         )
                         startX += dashWidth + dashGap
                     }
                 }
 
-                // Vehicle moving right across the road strip
+                // Vehicle moving right across the road strip smoothly
                 Box(
                     modifier = Modifier
-                        .offset(x = carAnim.value.dp, y = (carBounce + 4).dp)
+                        .offset(x = carDriveX.dp, y = (carBounce + 2).dp)
                         .align(Alignment.BottomStart)
                 ) {
                     UtilityPickupTruckGraphic()
